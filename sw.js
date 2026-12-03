@@ -1,5 +1,5 @@
 /* Service worker: آفلاین‌کردن کامل بازی. برای انتشار نسخه‌ی جدید، عدد VERSION را عوض کنید. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'jang-mantaghei-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
