@@ -1,4 +1,8 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d1310"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="جنگ منطقه‌ای"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>جنگ منطقه‌ای</title><meta name="claude:viewport-fit-sides" content="cover"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;600;800&display=swap"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d1310"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="جنگ منطقه‌ای"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>جنگ منطقه‌ای</title><meta name="claude:viewport-fit-sides" content="cover"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;600;800&display=swap"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+.flag-btn{min-width:42px;font-size:1.35rem;line-height:1;touch-action:manipulation}
+.flag-btn.flag-placing{animation:flagBlink .55s infinite alternate;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 15px rgba(255,220,70,.85)}
+@keyframes flagBlink{from{opacity:.42;filter:brightness(.85)}to{opacity:1;filter:brightness(1.7)}}
+</style></head><body>
 <style>
 /* Layout: tactical map fills the stage; economy line and a two-row production grid sit in a bar below. */
 :root{
@@ -29,7 +33,8 @@ h1{font-family:var(--font-display);font-weight:400;font-size:1.5rem;margin:0;let
 .meta{color:var(--muted);font-size:.72rem}
 .stage{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;background:#0a0f0c;border:1px solid var(--line);touch-action:none}
 .map-controls{position:absolute;z-index:4;inset-inline-end:8px;top:72px;display:flex;flex-direction:column;gap:5px;align-items:flex-end;pointer-events:none}
-.map-controls button{pointer-events:auto;width:40px;height:40px;flex:none;border-radius:10px;border:1px solid #52665a;background:rgba(10,18,14,.94);font-size:1.2rem;font-weight:800;display:grid;place-items:center}\n#hqAttackIndicator{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:10px;border:2px solid #ff5148;background:rgba(110,12,10,.98);color:#fff;font-size:1.4rem;font-weight:900;box-shadow:0 0 12px rgba(255,55,45,.65);animation:hqWarnPulse .75s infinite alternate;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.map-controls button{pointer-events:auto;width:40px;height:40px;flex:none;border-radius:10px;border:1px solid #52665a;background:rgba(10,18,14,.94);font-size:1.2rem;font-weight:800;display:grid;place-items:center}
+#hqAttackIndicator{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:10px;border:2px solid #ff5148;background:rgba(110,12,10,.98);color:#fff;font-size:1.4rem;font-weight:900;box-shadow:0 0 12px rgba(255,55,45,.65);animation:hqWarnPulse .75s infinite alternate;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 #hqAttackIndicator[hidden]{display:none!important}
 @keyframes hqWarnPulse{from{opacity:.62;transform:scale(.94)}to{opacity:1;transform:scale(1.04)}}
 
@@ -57,9 +62,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 .bar{display:flex;flex-direction:column;gap:3px;flex:none}
 .bar.off{opacity:.45;pointer-events:none}
-.econ{display:flex;align-items:center;justify-content:center;gap:18px;font-weight:800;font-size:1.05rem;padding:2px 0}
+.econ{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:1.05rem;padding:2px 0}
 .econ b{font-variant-numeric:tabular-nums}
-#money{color:#ffffff;font-size:1.15rem}
+#money{color:#ffffff;font-size:1.15rem;white-space:nowrap}
+.econ .mini{width:42px;height:40px;min-height:40px;flex:0 0 42px;padding:0;display:grid;place-items:center;font-size:1.12rem;border-radius:10px}
+#btnFlag{width:48px;min-width:48px;height:42px;min-height:42px;padding:0;display:grid;place-items:center;font-size:1.8rem;line-height:1}
+@media(max-width:390px){.econ{gap:6px}.econ .mini{width:38px;flex-basis:38px;height:38px;min-height:38px}#btnFlag{width:44px;min-width:44px;height:40px;min-height:40px;font-size:1.65rem}}
 #incomeBar{display:block;width:min(150px,40vw);height:12px;border-radius:999px;background:#2a3a31;border:1px solid #3d5a48;overflow:hidden}
 #incomeFill{display:block;height:100%;width:0;background:linear-gradient(180deg,#7ee6a4,#3dbb6c)}
 .mini{min-height:40px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);font-weight:600;font-size:.82rem}
@@ -70,7 +78,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #towerCountLabel{display:block;text-align:center;color:#ffe08a;font-size:.62rem;font-weight:800;line-height:1.15;white-space:nowrap}
 #btnTower.is-building{animation:towerBuildBlink .75s steps(2,end) infinite;outline:2px solid rgba(255,211,77,.8);outline-offset:1px}
 @keyframes towerBuildBlink{50%{filter:brightness(1.9);box-shadow:0 0 12px rgba(255,211,77,.9)}}
-.ctrls{display:flex;gap:5px;align-items:stretch;min-width:0}\n.ctrls>*{min-width:0}
+.ctrls{display:flex;gap:5px;align-items:stretch;min-width:0}
+.ctrls>*{min-width:0}
 .stance{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);font-weight:800;font-size:.85rem}
 .stance svg{width:20px;height:20px}
 .stance.atk[aria-pressed=true]{background:#3b1814;border-color:var(--red);color:var(--red)}
@@ -210,15 +219,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
   <footer class="bar off" id="bar">
     <div class="econ">
+      <button class="mini" id="btnSound" title="صدا" aria-label="صدا">🔊</button>
       <b id="money">۰</b>
       <span id="incomeBar" role="progressbar" aria-label="زمان تا درآمد بعدی" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="incomeFill"></i></span>
+      <button class="mini" id="btnSpeed" title="منو" aria-label="منو"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     </div>
     <div class="buys" id="buys"></div>
     <div class="ctrls">
       <button class="stance atk" id="btnAtk" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg><span>حمله</span></button>
       <button class="stance def" id="btnDef" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg><span>دفاع</span></button>
-      <div class="tower-control"><button class="mini" id="btnTower">🏰 برج دفاعی</button><small id="towerCountLabel">ساخته‌شده: ۰ از ۶</small></div><button class="mini" id="btnSpeed" title="منو" aria-label="منو"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:middle"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-      <button class="mini" id="btnSound" title="صدا">🔊</button><button class="mini" id="btnPause">مکث</button>
+      <div class="tower-control"><button class="mini" id="btnTower">🏰 برج دفاعی</button><small id="towerCountLabel">ساخته‌شده: ۰ از ۲</small></div><button class="mini flag-btn" id="btnFlag" title="تعیین مقصد حمله" aria-label="پرچم">🚩</button>
     </div>
   </footer>
 </div>
@@ -229,7 +239,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 const $=s=>document.querySelector(s);
 const fa=n=>Number(n).toLocaleString('fa-IR');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const CELL=10, WORLD_W=2160, COLS=216;
+const CELL=40, WORLD_W=2160, COLS=WORLD_W/CELL, GEN=10/CELL; // اندازهٔ هر خانه ۴۰ (قبلاً ۲۰)؛ همهٔ ضرایب نقشه با GEN خودکار تنظیم می‌شوند
 const MAP_MARGIN=640;
 const cameraW=()=>map.W+MAP_MARGIN*2, cameraH=()=>map.H+MAP_MARGIN*2;
 const MAP_NAMES=['دشت زمردی','دره مه‌آلود','جنگل شمالی','رودخانه پیچان','کوهستان سنگی','مرزهای سبز','دشت بارانی','جزیره‌های دور','دره آبی','جنگل کهن','فلات بلند','سرزمین بادها','دشت سرخ','دره سایه‌ها','رود خروشان','کوهستان سپید','مرز مه','جنگل باران','دشت طلایی','سرزمین دوردست','دره صخره‌ای','دشت آرام','رودخانه پنهان','کوهستان بلند','جنگل انبوه','جزیره سبز','دشت مهتاب','دره زمستانی','مرز آفتابی','سرزمین طوفان','فلات سنگی','جنگل مه‌گرفته','دشت آبی','دره سبز','رود پیچ‌درپیچ','کوهستان بادخیز','جزیره مه‌آلود','مرز شمالی','دشت پهناور','سرزمین باران','دره طلایی','جنگل سایه‌دار','فلات زمرد','دشت برفی','رودخانه سبز','کوهستان دور','جزیره آبی','سرزمین چهار فصل','دره باد','دشت ابرها'];
@@ -247,18 +257,18 @@ const TEAM_NAME=['آبی','قرمز','نارنجی','بنفش','زرد','صور�
    vsAir: damage multiplier against aircraft (0 = cannot shoot up). gnd: multiplier against ground (default 1).
    air: flies over terrain. splash: blast radius. prefAir: picks aircraft first. */
 const TYPES=[
-  {id:'soldier',  name:'سرباز',       desc:'ارزان و متعادل؛ به هوا هم شلیک می‌کند',     cost:40, hp:90, dmg:9, cd:.8, range:56, speed:46,vision:130,r:7,  vsAir:.4,fx:'bullet'},
-  {id:'flamer',   name:'آتش‌زن',      desc:'برد کوتاه، آتش مرگبار؛ فقط زمینی',          cost:80, hp:140,dmg:6, cd:.12,range:40, speed:42,vision:110,r:8,  vsAir:0, fx:'flame'},
-  {id:'scout',    name:'موتورسوار',   desc:'خیلی سریع و کم‌دوام',                       cost:70, hp:80, dmg:6, cd:.45,range:42, speed:96,vision:150,r:7,  vsAir:.3,fx:'bullet'},
-  {id:'sniper',   name:'تک‌تیرانداز',  desc:'برد بلند، شکننده',                          cost:90, hp:55, dmg:32,cd:1.9,range:160,speed:40,vision:200,r:6.5,vsAir:.6,fx:'sniper'},
-  {id:'rocket',   name:'ضدتانک',      desc:'ضربه سنگین به تانک؛ فقط زمینی',             cost:110,hp:110,dmg:44,cd:2.3,range:118,speed:38,vision:150,r:8,  vsAir:0, fx:'rocket'},
-  {id:'tank',     name:'تانک',        desc:'زره‌دار و قدرتمند؛ فقط زمینی',              cost:150,hp:420,dmg:30,cd:1.3,range:88, speed:36,vision:140,r:11, vsAir:0, fx:'shell'},
-  {id:'artillery',name:'موشک‌انداز',   desc:'دوربرد با انفجار منطقه‌ای؛ فقط زمینی',      cost:160,hp:90, dmg:55,cd:3.2,range:250,speed:28,vision:270,r:9,  vsAir:0, fx:'art',splash:32},
-  {id:'aa',       name:'پدافند',     desc:'شکارچی هواپیما و پهپاد',                    cost:100,hp:130,dmg:14,cd:.5, range:150,speed:40,vision:190,r:8.5,vsAir:2.2,gnd:.35,fx:'aa',prefAir:true},
-  {id:'drone',    name:'پهپاد',       desc:'ارزان و سریع',                              cost:60, hp:40, dmg:10,cd:1,  range:50, speed:88,vision:170,r:5.5,vsAir:1, fx:'bullet',air:true},
-  {id:'heli',     name:'بالگرد',      desc:'جنگی؛ زمین و هوا',                          cost:180,hp:240,dmg:12,cd:.35,range:90, speed:68,vision:170,r:10, vsAir:.9,fx:'bullet',air:true},
-  {id:'jet',      name:'جنگنده',      desc:'سریع و برتر در نبرد هوایی',                 cost:220,hp:170,dmg:26,cd:.55,range:115,speed:140,vision:230,r:8, vsAir:1.6,fx:'aa',air:true,prefAir:true},
-  {id:'bomber',   name:'بمب‌افکن',    desc:'بمباران منطقه‌ای زمین؛ به هوا نمی‌زند',     cost:240,hp:220,dmg:75,cd:3.4,range:22, speed:95,vision:170,r:11, vsAir:0, fx:'bomb',air:true,splash:36},
+  {id:'soldier',  name:'سرباز',       desc:'ارزان و متعادل؛ به هوا هم شلیک می‌کند',     cost:40, hp:90, dmg:9, cd:.8, range:56, speed:46,vision:260,r:7,  vsAir:.4,fx:'bullet'},
+  {id:'flamer',   name:'آتش‌زن',      desc:'برد کوتاه، آتش مرگبار؛ فقط زمینی',          cost:80, hp:140,dmg:6, cd:.12,range:40, speed:42,vision:220,r:8,  vsAir:0, fx:'flame'},
+  {id:'scout',    name:'موتورسوار',   desc:'خیلی سریع و کم‌دوام',                       cost:70, hp:80, dmg:6, cd:.45,range:42, speed:96,vision:300,r:7,  vsAir:.3,fx:'bullet'},
+  {id:'sniper',   name:'تک‌تیرانداز',  desc:'برد بلند، شکننده',                          cost:90, hp:55, dmg:32,cd:1.9,range:160,speed:40,vision:400,r:6.5,vsAir:.6,fx:'sniper'},
+  {id:'rocket',   name:'ضدتانک',      desc:'ضربه سنگین به تانک؛ فقط زمینی',             cost:110,hp:110,dmg:44,cd:2.3,range:118,speed:38,vision:300,r:8,  vsAir:0, fx:'rocket'},
+  {id:'tank',     name:'تانک',        desc:'زره‌دار و قدرتمند؛ فقط زمینی',              cost:150,hp:420,dmg:30,cd:1.3,range:88, speed:36,vision:280,r:11, vsAir:0, fx:'shell'},
+  {id:'artillery',name:'موشک‌انداز',   desc:'دوربرد با انفجار منطقه‌ای؛ فقط زمینی',      cost:160,hp:90, dmg:55,cd:3.2,range:250,speed:28,vision:540,r:9,  vsAir:0, fx:'art',splash:32},
+  {id:'aa',       name:'پدافند',     desc:'شکارچی هواپیما و پهپاد',                    cost:100,hp:130,dmg:14,cd:.5, range:150,speed:40,vision:380,r:8.5,vsAir:2.2,gnd:.35,fx:'aa',prefAir:true},
+  {id:'drone',    name:'پهپاد',       desc:'ارزان و سریع',                              cost:60, hp:40, dmg:10,cd:1,  range:50, speed:88,vision:340,r:5.5,vsAir:1, fx:'bullet',air:true},
+  {id:'heli',     name:'بالگرد',      desc:'جنگی؛ زمین و هوا',                          cost:180,hp:240,dmg:12,cd:.35,range:90, speed:68,vision:340,r:10, vsAir:.9,fx:'bullet',air:true},
+  {id:'jet',      name:'جنگنده',      desc:'سریع و برتر در نبرد هوایی',                 cost:220,hp:170,dmg:26,cd:.55,range:115,speed:140,vision:460,r:8, vsAir:1.6,fx:'aa',air:true,prefAir:true},
+  {id:'bomber',   name:'بمب‌افکن',    desc:'بمباران منطقه‌ای زمین؛ به هوا نمی‌زند',     cost:240,hp:220,dmg:75,cd:3.4,range:22, speed:95,vision:340,r:11, vsAir:0, fx:'bomb',air:true,splash:36},
 ];
 const TBY=Object.fromEntries(TYPES.map(t=>[t.id,t]));
 const MINCOST=Math.min(...TYPES.map(t=>t.cost));
@@ -280,7 +290,7 @@ const icon=id=>`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 
 /* ---------- config / state ---------- */
 const cfg={speed:1,paused:false,seed:0,stance:'defend',enemyStance:'defend',stanceUnlocked:false,enemies:1,mapSize:'medium',homeSelected:false};
-let map=null, S=null, uid=0;
+let map=null, S=null, uid=0, flagMode=false;
 // نمایهٔ مکانی نیروها برای جلوگیری از جست‌وجوی تمام ارتش برای هر هدف‌یابی.
 let unitSpatial=null;
 const SPATIAL_CELL=180;
@@ -330,7 +340,7 @@ function homePositions(H,n){
   return homes;
 }
 function genMap(seed,H,n){
-  const cols=COLS, rows=H/CELL, ZT=9;
+  const cols=COLS, rows=H/CELL, ZT=Math.max(3,Math.round(9*GEN));
   for(let attempt=0;attempt<40;attempt++){
     const rnd=mulberry32(seed*31+attempt*7919+1);
     const kind=new Uint8Array(cols*rows); // 0 grass 1 water 2 rock 3 forest 4 bridge
@@ -340,14 +350,14 @@ function genMap(seed,H,n){
     for(let b=0;b<blobs;b++){
       // تعداد خوشه‌های کوه و جنگل در هر نقشه تصادفی است و از نسخه قبل بیشتر می‌ماند؛ آب اضافه نمی‌شود.
       const k=b<baseBlobs?[1,2,2,3,3,3][Math.floor(rnd()*6)]:[2,3][Math.floor(rnd()*2)];
-      const cx=rnd()*cols, cy=ZT+rnd()*(rows-2*ZT), rx=(1.2+rnd()*2.6)*2, ry=(1.2+rnd()*2.6)*2;
+      const cx=rnd()*cols, cy=ZT+rnd()*(rows-2*ZT), rx=(1.2+rnd()*2.6)*2*GEN, ry=(1.2+rnd()*2.6)*2*GEN;
       for(let y=Math.floor(cy-ry-1);y<=cy+ry+1;y++)for(let x=Math.floor(cx-rx-1);x<=cx+rx+1;x++){
         if(x<0||y<0||x>=cols||y>=rows)continue;
         const dx=(x+.5-cx)/rx, dy=(y+.5-cy)/ry;
         if(dx*dx+dy*dy<=1+(rnd()-.5)*.35 && kind[y*cols+x]!==4)set(x,y,k);
       }
     }
-    for(let i=0;i<294;i++){const x=Math.floor(rnd()*cols),y=ZT+Math.floor(rnd()*(rows-2*ZT));if(kind[y*cols+x]===0)set(x,y,3);}
+    for(let i=0,nd=Math.round(294*GEN*GEN);i<nd;i++){const x=Math.floor(rnd()*cols),y=ZT+Math.floor(rnd()*(rows-2*ZT));if(kind[y*cols+x]===0)set(x,y,3);}
 
     /* آب در هر نقشه به شکل تصادفی از ۱ تا ۵ پهنه‌ی جدا و نامنظم ساخته می‌شود.
        آب در ۲ تا ۵ پهنه‌ی پیوسته و تصادفی ساخته می‌شود؛ مجموع آب نزدیک ۱۷٪ است؛ بین پهنه‌ها نوار خشکی باقی می‌ماند و هیچ جاده/مسیر ثابتی وجود ندارد. */
@@ -375,7 +385,8 @@ function genMap(seed,H,n){
         if(dryHome[sy*cols+sx])continue;
         let far=true;
         // بررسی فاصله فقط در همسایگی ۱۱×۱۱؛ به‌جای پیمایش کل آب‌های ساخته‌شده.
-        for(let wy=sy-5;wy<=sy+5&&far;wy++)for(let wx=sx-5;wx<=sx+5;wx++){
+        const GR=Math.max(2,Math.round(5*GEN));
+        for(let wy=sy-GR;wy<=sy+GR&&far;wy++)for(let wx=sx-GR;wx<=sx+GR;wx++){
           if(wx>=0&&wy>=0&&wx<cols&&wy<rows&&waterCells.has(wy*cols+wx)){far=false;break;}
         }
         if(far)found=true;
@@ -391,6 +402,18 @@ function genMap(seed,H,n){
         blob.add(pick);addFront(pick);
       }
       for(const wi of blob){waterCells.add(wi);kind[wi]=1;}
+    }
+    /* هموارسازی آب: با خانه‌های ۴۰ تایی، حفره‌ها و زائده‌های تک‌خانه‌ای زشت‌اند؛ دو دور پر و حذف می‌شوند. */
+    for(let pass=0;pass<2;pass++){
+      const flip=[];
+      for(let y=ZT;y<rows-ZT;y++)for(let x=1;x<cols-1;x++){
+        const i=y*cols+x;
+        let n4=0;
+        if(kind[i-1]===1)n4++;if(kind[i+1]===1)n4++;if(kind[i-cols]===1)n4++;if(kind[i+cols]===1)n4++;
+        if(kind[i]===1&&n4<=1)flip.push(i,0);
+        else if(kind[i]!==1&&n4>=3&&!dryHome[i])flip.push(i,1);
+      }
+      for(let q=0;q<flip.length;q+=2)kind[flip[q]]=flip[q+1];
     }
     /* آب‌لبه‌ها طبیعی می‌مانند و هیچ مسیر مشخصی روی نقشه رسم نمی‌شود. */
     /* تا ۲۰٪ فاصله از هر خانه‌ی اصلی: آب، کوه و جنگل حذف می‌شود. */
@@ -440,7 +463,7 @@ function isBlockedPt(x,y){
 /* ---- مسیریاب سبک: میدان مسیر مشترک، مرحله‌ای و قابل ادامه ----
    هر میدان فقط تا جایی محاسبه می‌شود که یک نیرو لازم دارد، مقصدهای نزدیک به هم
    یک میدان مشترک دارند و در هر گام بازی سقف مشخصی برای محاسبه وجود دارد. */
-const NAV_MAX_FIELDS=64, NAV_BUDGET=45000, NAV_BLOCK=8, NAV_NEAR=18;
+const NAV_MAX_FIELDS=64, NAV_BUDGET=45000, NAV_BLOCK=4, NAV_NEAR=9; // بر حسب خانه؛ با خانه‌های ۴۰ نصف شد تا فاصلهٔ واقعی ثابت بماند
 let nav=null,navBudget=NAV_BUDGET;
 function resetNav(){nav=null;fcache.clear();}
 function navData(){
@@ -513,7 +536,7 @@ function sharedGoal(gc,size){
 function flowTo(gc,c){
   const N=navData(),cols=map.cols;
   const far=Math.max(Math.abs(gc%cols-c%cols),Math.abs(((gc/cols)|0)-((c/cols)|0)))>NAV_NEAR;
-  const f=field(sharedGoal(gc,far?NAV_BLOCK:2));
+  const f=field(sharedGoal(gc,far?NAV_BLOCK:1));
   const target=map.blocked[c]?nearestFree(c):c;
   // خانه‌ای که در ناحیه دیگری است هیچ‌وقت پیدا نمی‌شود؛ جستجوی بیهوده انجام نمی‌شود.
   if(N.comp[target]!==N.comp[gc])return f.d;
@@ -718,7 +741,6 @@ function trackUnitStuck(u,gx,gy,dt){
 const WEATHER_SPEED=.5, WEATHER_DAMAGE=.5;
 function relocateWeather(){
   if(!map)return;
-  initWeatherParticles();
   map.weather.fill(0);
   const total=Math.max(1,Math.floor(map.cols*map.rows*.30));
   const snowCount=Math.max(1,Math.round(total*(.4+Math.random()*.2)));
@@ -747,6 +769,7 @@ function relocateWeather(){
     const next=takeRandom();
     addCell(next,2);
   }
+  buildWeatherFields();
   weatherCycle++;
   const intensityMin=+(0.7+Math.random()*.3).toFixed(2), intensityMax=+(1+Math.random()*.3).toFixed(2);
   map.weatherRange={min:intensityMin,max:intensityMax};
@@ -1397,8 +1420,8 @@ function killAnimal(a){
   sfx.animal(a.type,'die',a.x,a.y);
   a.hp=0;a.dead=true;a.deadT=0;a.prey=null;a.moving=false;a.respawn=rand(90,150);
 }
-/* دسته‌های پرنده: همیشه در پرواز؛ گاهی آرام محو می‌شوند و ۲ تا ۳ دقیقه بعد از مسیر تازه‌ای برمی‌گردند. */
-const BIRD_FADE=6;
+/* دسته‌های پرنده: همیشه در پرواز؛ گاهی آرام محو می‌شوند و چند ثانیه بعد از مسیر تازه‌ای برمی‌گردند (همیشه چند دسته روی نقشه‌اند). */
+const BIRD_FADE=3.5, BIRD_SCALE=1.5; // تعداد دسته‌ها نصف و اندازهٔ پرنده‌ها نصف شده است
 function edgePoint(side,pad){
   if(side===0)return {x:rand(0,map.W),y:-pad};
   if(side===1)return {x:map.W+pad,y:rand(0,map.H)};
@@ -1412,15 +1435,27 @@ function launchFlock(f,midMap){
   for(let i=0;i<stops;i++)route.push({x:rand(map.W*.12,map.W*.88),y:rand(map.H*.12,map.H*.88)});
   route.push(edgePoint((side+2)%4,-40));
   Object.assign(f,{x:start.x,y:start.y,route,leg:0,ang:Math.atan2(route[0].y-start.y,route[0].x-start.x),
-    alpha:midMap?1:0,state:'in',wait:0,age:0,flight:rand(45,100)});
+    alpha:midMap?1:0,state:'in',wait:0,age:0,flight:f.fl?rand(f.fl[0]*2.4,f.fl[1]*2.6):rand(110,220)});
 }
+const BIRD_SPECIES={
+  sparrow:{cols:['#8a5a34','#9c7448','#7a4f2d'],n:[7,13],scale:.72,speed:[72,98],fr:17,span:[3.4,4],sweep:1,tail:6,fork:0,weave:[.9,.5],fl:[35,70],scatter:1},
+  crow:{cols:['#1d211f','#2a2d2c'],n:[3,6],scale:1.22,speed:[46,62],fr:7,span:[5.5,5],sweep:1,tail:8,fork:0,weave:[.3,.15],fl:[50,100],dark:1},
+  eagle:{cols:['#5b3d22','#6e4a2a'],n:[1,2],scale:1.7,speed:[36,48],fr:2.1,span:[7.5,4],sweep:1.6,tail:9,fork:0,weave:[.22,.35],fl:[80,140],glide:1,head:'#f2efe6',gap:2.4},
+  dove:{cols:['#f4f6f2','#dfe5e8'],n:[5,9],scale:.95,speed:[52,72],fr:10,span:[4.8,4.2],sweep:1,tail:7.5,fork:0,weave:[.5,.2],fl:[45,90]},
+  swallow:{cols:['#27407a','#2f4f93'],n:[4,8],scale:.82,speed:[95,125],fr:14,span:[4.4,4],sweep:1,tail:10.5,fork:1,weave:[2.2,.55],fl:[30,60],scatter:1,dark:1}
+};
 function makeBirds(){
-  const flocks=[],n=3+Math.floor(Math.random()*4);
-  const COLORS=['#f4f6f2','#1d211f','#8a5a34','#c9d3da'];
-  for(let i=0;i<n;i++){
-    const size=3+Math.floor(Math.random()*7);
-    const f={col:COLORS[Math.floor(Math.random()*COLORS.length)],speed:rand(42,68),
-      birds:Array.from({length:size},(_,k)=>{const row=Math.ceil(k/2),s=k%2?1:-1;return {bx:-row*15+rand(-4,4),by:s*row*11+rand(-4,4),ph:Math.random()*9,sc:rand(.85,1.15)};})};
+  const flocks=[],names=Object.keys(BIRD_SPECIES),total=5+Math.floor(Math.random()*2);
+  for(let i=0;i<total;i++){
+    const key=i<names.length?names[i]:names[Math.floor(Math.random()*names.length)],B=BIRD_SPECIES[key];
+    const size=Math.round(rand(B.n[0],B.n[1])),gap=B.gap||1;
+    const f={species:key,speed:rand(B.speed[0],B.speed[1]),fr:B.fr,spanB:B.span[0],spanA:B.span[1],sweepK:B.sweep,tail:B.tail,fork:B.fork,
+      weave:B.weave,fl:B.fl,glide:B.glide,head:B.head,dark:B.dark,scale:B.scale,ph0:Math.random()*9,
+      birds:Array.from({length:size},(_,k)=>{
+        const row=Math.ceil(k/2),s=k%2?1:-1,col=B.cols[Math.floor(Math.random()*B.cols.length)];
+        if(B.scatter)return {bx:rand(-30,8),by:rand(-20,20),ph:Math.random()*9,sc:rand(.85,1.15),col};
+        return {bx:-row*15*gap+rand(-4,4),by:s*row*11*gap+rand(-4,4),ph:Math.random()*9,sc:rand(.85,1.15),col};
+      })};
     launchFlock(f,true);flocks.push(f);
   }
   return flocks;
@@ -1440,10 +1475,11 @@ function updateBirds(dt){
       const want=Math.atan2(p.y-f.y,p.x-f.x),diff=Math.atan2(Math.sin(want-f.ang),Math.cos(want-f.ang));
       f.ang+=clamp(diff,-.7*dt,.7*dt);
     }
-    f.x+=Math.cos(f.ang)*f.speed*dt;f.y+=Math.sin(f.ang)*f.speed*dt;
+    f.hd=f.ang+Math.sin(f.age*f.weave[0]+f.ph0)*f.weave[1];
+    f.x+=Math.cos(f.hd)*f.speed*dt;f.y+=Math.sin(f.hd)*f.speed*dt;
     if(f.state==='out'){
       f.alpha-=dt/BIRD_FADE;
-      if(f.alpha<=0){f.alpha=0;f.state='gone';f.wait=rand(120,180);}
+      if(f.alpha<=0){f.alpha=0;f.state='gone';f.wait=rand(4,10);}
     }else f.alpha=Math.min(1,f.alpha+dt/BIRD_FADE);
   }
 }
@@ -1506,30 +1542,46 @@ function drawAnimal(c,a){
   }
 }
 function drawBirds(c,anim){
+  if(!S||!S.birds)return;
+  const left=(-view.ox)/view.scale-MAP_MARGIN-120,right=(view.cw-view.ox)/view.scale-MAP_MARGIN+120;
+  const top=(-view.oy)/view.scale-MAP_MARGIN-120,bottom=(view.ch-view.oy)/view.scale-MAP_MARGIN+120;
+  const K=BIRD_SCALE,lowQ=renderQuality>=2;
   for(const f of S.birds){
     if(f.state==='gone'||f.alpha<=0)continue;
-    const cs=Math.cos(f.ang),sn=Math.sin(f.ang);
+    if(f.x<left||f.x>right||f.y<top||f.y>bottom)continue;
+    const hd=f.hd??f.ang,cs=Math.cos(hd),sn=Math.sin(hd);
+    const stroke=f.dark?'rgba(255,255,255,.55)':'rgba(0,0,0,.6)';
+    const tl=f.tail,ft=f.fork?3:2,notch=f.fork?tl-4:tl-1.5;
     for(const b of f.birds){
-      const sway=Math.sin(anim*1.3+b.ph)*3;
-      const x=f.x+b.bx*cs-(b.by+sway)*sn, y=f.y+b.bx*sn+(b.by+sway)*cs;
-      const flap=Math.sin(anim*9+b.ph), span=5+4.5*Math.abs(flap), sweep=-2.5-flap*2.5;
-      c.save();c.globalAlpha=.2*f.alpha;c.fillStyle='#000';c.beginPath();c.ellipse(x+14,y+24,5*b.sc,2.2*b.sc,f.ang,0,Math.PI*2);c.fill();
-      c.globalAlpha=f.alpha;c.translate(x,y);c.rotate(f.ang);c.scale(b.sc,b.sc);
-      c.fillStyle=f.col;c.strokeStyle=f.col==='#1d211f'?'rgba(255,255,255,.45)':'rgba(0,0,0,.5)';c.lineWidth=.8;
+      const sway=Math.sin(anim*1.3+b.ph)*(f.glide?4:3);
+      const ox=b.bx,oy=b.by+sway;
+      const x=f.x+(ox*cs-oy*sn)*K,y=f.y+(ox*sn+oy*cs)*K;
+      let flap=Math.sin(anim*f.fr+b.ph);
+      if(f.glide)flap=flap*.3+(Math.sin(anim*.5+b.ph)>.55?.7:0);
+      const span=f.spanB+f.spanA*Math.abs(flap),sweep=(-2.5-flap*2.5)*f.sweepK,sc=b.sc*f.scale*K;
+      c.save();
+      if(!lowQ){ // سایهٔ نرم پرنده روی زمین
+        c.globalAlpha=.22*f.alpha;c.fillStyle='#000';c.beginPath();
+        c.ellipse(x+(f.glide?22:14)*K*.7,y+(f.glide?34:24)*K*.7,5*sc,2.2*sc,hd,0,Math.PI*2);c.fill();
+      }
+      c.globalAlpha=f.alpha;c.translate(x,y);c.rotate(hd);c.scale(sc,sc);
+      c.fillStyle=b.col;c.strokeStyle=stroke;c.lineWidth=.8/Math.max(.7,f.scale);
       c.beginPath();c.moveTo(2,-1.5);c.quadraticCurveTo(1,-span*.6,sweep,-span);c.quadraticCurveTo(-2,-span*.45,-2.5,-1.2);
-      c.lineTo(-7,-2);c.lineTo(-5.5,0);c.lineTo(-7,2);c.lineTo(-2.5,1.2);c.quadraticCurveTo(-2,span*.45,sweep,span);c.quadraticCurveTo(1,span*.6,2,1.5);c.closePath();c.fill();c.stroke();
+      c.lineTo(-tl,-ft);c.lineTo(-notch,0);c.lineTo(-tl,ft);c.lineTo(-2.5,1.2);
+      c.quadraticCurveTo(-2,span*.45,sweep,span);c.quadraticCurveTo(1,span*.6,2,1.5);c.closePath();c.fill();c.stroke();
       c.beginPath();c.ellipse(.5,0,4.2,1.7,0,0,Math.PI*2);c.fill();
-      c.fillStyle='#f0a229';c.beginPath();c.moveTo(4.2,-1);c.lineTo(7,0);c.lineTo(4.2,1);c.closePath();c.fill();
+      if(f.head){c.fillStyle=f.head;c.beginPath();c.ellipse(3.4,0,1.7,1.4,0,0,Math.PI*2);c.fill();}
+      c.fillStyle=f.species==='eagle'?'#e0a32a':'#f0a229';
+      c.beginPath();c.moveTo(4.4,-1);c.lineTo(7.2,0);c.lineTo(4.4,1);c.closePath();c.fill();
       c.restore();
     }
   }
 }
-
 /* ---------- game flow ---------- */
 function rollCommit(){return COMMIT_MIN+Math.floor(Math.random()*(COMMIT_MAX-COMMIT_MIN+1));}
 function blankState(phase){
   const n=map.homes.length;
-  return {phase,units:[],hq:makeHQs(),towers:[],fx:[],smoke:[],mk:[],scorch:[],time:0,over:false,
+  return {phase,units:[],hq:makeHQs(),flag:null,towers:[],fx:[],smoke:[],mk:[],scorch:[],time:0,over:false,
     stats:{lost:0,killed:0,built:0},sawEmpty:false,eBuilt:false,
     money:START_MONEY,eMoney:Array(n).fill(START_MONEY),aiAt:Array(n).fill(null),
     aiStance:Array(n).fill('defend'),aiStanceChangedAt:Array(n).fill(0),
@@ -1568,7 +1620,7 @@ function choosePlayerHome(clientX,clientY){
   const cx=Math.round(wx/CELL),cy=Math.round(wy/CELL), minSep=220;
   // نزدیک‌ترین خانه‌ی سبز و قابل انتخاب را پیدا کن تا HQ روی آب/کوه/جنگل قرار نگیرد.
   let best=null,bd=Infinity;
-  for(let rad=0;rad<=12;rad++){
+  for(let rad=0;rad<=8;rad++){
     for(let yy=cy-rad;yy<=cy+rad;yy++)for(let xx=cx-rad;xx<=cx+rad;xx++){
       if(xx<3||yy<map.ZT+2||xx>=map.cols-3||yy>=map.rows-map.ZT-2)continue;
       if(Math.abs(xx-cx)!==rad&&Math.abs(yy-cy)!==rad)continue;
@@ -1582,7 +1634,7 @@ function choosePlayerHome(clientX,clientY){
   if(!best)return true;
   map.homes[0]={x:best.x,y:best.y};
   // اطراف خانه اصلی انتخاب‌شده را برای استقرار ساختمان پاک نگه دار.
-  const clear=13, r2=clear*clear;
+  const clear=Math.round(260/CELL), r2=clear*clear; // شعاع ۲۶۰ واحد، مستقل از اندازهٔ خانه
   for(let y=Math.max(0,best.yy-clear);y<=Math.min(map.rows-1,best.yy+clear);y++)for(let x=Math.max(0,best.xx-clear);x<=Math.min(map.cols-1,best.xx+clear);x++){
     if((x-best.xx)**2+(y-best.yy)**2<=r2)map.kind[y*map.cols+x]=0;
   }
@@ -1601,10 +1653,11 @@ function startBattle(){
   $('#btnAtk').setAttribute('aria-pressed','false'); $('#btnDef').setAttribute('aria-pressed','true');
   $('#sheet').hidden=true; $('#end').hidden=true;
   $('#bar').classList.remove('off');
-  cfg.paused=false; $('#btnPause').textContent='مکث';
+  cfg.paused=false; flagMode=false; $('#btnFlag').classList.remove('flag-placing');
   updateHUD();
 }
 function backToSetup(newMapToo){
+  flagMode=false;$('#btnFlag').classList.remove('flag-placing');
   $('#end').hidden=true; $('#sheet').hidden=false; sfx.ambience(false);
   $('#bar').classList.add('off');
   hideTip();
@@ -1871,26 +1924,43 @@ function sortiePoint(team,u){
 }
 function guardPoint(team=0,u){
   if(sortieActive(team))return sortiePoint(team,u);
-  const home=S.hq[team], maxR=map.H*(team===0?.035:.05);
-  const minR=Math.min(maxR*.48,home.r+10);
-  let x=home.x,y=home.y;
-  for(let i=0;i<40;i++){
+  const home=S.hq[team], maxR=map.H*(team===0?.04:.055);
+  // مقصد گشت‌زنی نزدیک‌تر به خانه انتخاب می‌شود تا بازگشت نیروها معطل نماند.
+  const minR=Math.min(maxR*.28,home.r+12), preferredR=Math.max(minR+8,maxR*.68);
+  let best=null,bestScore=Infinity;
+  for(let i=0;i<72;i++){
     const a=Math.random()*Math.PI*2;
     const r=minR+Math.random()*(maxR-minR);
-    x=clamp(home.x+Math.cos(a)*r,35,map.W-35);
-    y=clamp(home.y+Math.sin(a)*r,35,map.H-35);
-    if(!isBlockedPt(x,y))break;
+    const x=clamp(home.x+Math.cos(a)*r,35,map.W-35);
+    const y=clamp(home.y+Math.sin(a)*r,35,map.H-35);
+    if(isBlockedPt(x,y))continue;
+    const routeOK=!u||u.t.air||lineClear(u.x,u.y,x,y);
+    const score=Math.abs(r-preferredR)+(routeOK?0:maxR*.35);
+    if(score<bestScore){bestScore=score;best={x,y};if(routeOK&&score<8)break;}
   }
-  return {x,y};
+  if(best)return best;
+  const c=nearestFree(cellOf(home.x,home.y));
+  return {x:(c%map.cols+.5)*CELL,y:((c/map.cols|0)+.5)*CELL};
+}
+function flagHoldPoint(u){
+  const f=S.flag;
+  if(!f)return null;
+  // هر نیرو در فاصله‌ای کوتاه از پرچم مستقر می‌شود تا همه روی یک نقطه جمع نشوند.
+  const a=Math.random()*Math.PI*2,r=68+Math.random()*96;
+  return {x:clamp(f.x+Math.cos(a)*r,24,map.W-24),y:clamp(f.y+Math.sin(a)*r,24,map.H-24)};
 }
 function limitDefendPoint(u,x,y){
   const out=sortieActive(u.team);
-  const h=S.hq[u.team], maxR=map.H*(out?SORTIE_FAR:(u.team===0?.035:.05)), dx=x-h.x,dy=y-h.y,d=Math.hypot(dx,dy);
+  const h=S.hq[u.team], maxR=map.H*(out?SORTIE_FAR:(u.team===0?.04:.055)), dx=x-h.x,dy=y-h.y,d=Math.hypot(dx,dy);
   // نیروهای بازیکن انسان در حالت دفاع در حلقه‌ای نزدیک‌تر به خانه اصلی می‌مانند.
-  const minR=out?0:Math.min(maxR*.48,h.r+10);
+  const minR=out?0:Math.min(maxR*.28,h.r+12);
   const safeD=clamp(d,minR,maxR);
   const a=d>1?Math.atan2(dy,dx):Math.random()*Math.PI*2;
-  return {x:h.x+Math.cos(a)*safeD,y:h.y+Math.sin(a)*safeD};
+  let px=clamp(h.x+Math.cos(a)*safeD,24,map.W-24),py=clamp(h.y+Math.sin(a)*safeD,24,map.H-24);
+  if(!u.t.air&&isBlockedPt(px,py)){
+    const c=nearestFree(cellOf(px,py));px=(c%map.cols+.5)*CELL;py=((c/map.cols|0)+.5)*CELL;
+  }
+  return {x:px,y:py};
 }
 function enforceDefendRadius(u){
   const stance=u.team===0?cfg.stance:(S.aiStance[u.team]||'defend');
@@ -1923,13 +1993,22 @@ function updateUnit(u,dt){
   /* on defend, never chase an enemy that is out of reach in the enemy half */
   if(defend&&tg){
     const hh=S.hq[u.team];
-    const homeRadius=sortieActive(u.team)?map.H*SORTIE_FAR:map.H*(u.team===0?.035:.05);
+    const homeRadius=sortieActive(u.team)?map.H*SORTIE_FAR:map.H*(u.team===0?.04:.055);
     const unitHomeDist=Math.hypot(u.x-hh.x,u.y-hh.y);
     const enemyHomeDist=Math.hypot(tg.x-hh.x,tg.y-hh.y);
     // مدافع فقط در محدوده خانه درگیری را دنبال می‌کند؛ اگر بیرون محدوده باشد
     // فقط دشمنی را می‌زند که همین حالا در بردش است و سپس به گشت نزدیک خانه برمی‌گردد.
-    const mayChase=unitHomeDist<=homeRadius&&enemyHomeDist<=homeRadius+T.range;
+    // در دفاع، تعقیب فقط برای دشمنی مجاز است که واقعاً نزدیک خانه باشد؛
+    // اگر نیرو از محدوده گشت بیرون افتاده باشد، به‌جای ادامه تعقیب برمی‌گردد.
+    const mayChase=unitHomeDist<=homeRadius*.72&&enemyHomeDist<=homeRadius*.72+T.range;
     if(distEdge(u,tg)>T.range&&!mayChase)tg=null;
+  }
+  // وقتی پرچم فعال است، نیروهای بازیکن در حالت حمله فقط از محدودهٔ اطراف آن دفاع می‌کنند.
+  // دشمنان دورتر تعقیب نمی‌شوند تا اولویت با حفظ موضع کنار پرچم بماند.
+  if(u.team===0&&!defend&&S.flag){
+    const zone=Math.max(340,map.H*.07);
+    const unitToFlag=Math.hypot(u.x-S.flag.x,u.y-S.flag.y);
+    if(tg&& (Math.hypot(tg.x-S.flag.x,tg.y-S.flag.y)>zone || unitToFlag>zone*.8))tg=null;
   }
   u.target=tg;
   if(!T.air&&!(tg&&distEdge(u,tg)<=T.range)){
@@ -1956,12 +2035,18 @@ function updateUnit(u,dt){
   }
   if(defend){if(u.order&&!u.order.guard)u.order=null;}
   else if(u.order&&u.order.guard)u.order=null;
+  // اگر پرچم هنگام حمله برداشته شود، دستور قدیمی فوراً پاک می‌شود و رفتار عادی برمی‌گردد.
+  if(!S.flag&&u.order&&u.order.flag)u.order=null;
   if(u.order&&u.order.hq&&u.order.hq.hp<=0)u.order=null;
   if(u.pause>0){u.pause-=dt;return;}
   if(!u.order){
     if(defend){
       const p=guardPoint(u.team,u);
       u.order={x:p.x,y:p.y,guard:true};
+    }else if(S.flag){
+      // مقصدهای کوتاه اطراف پرچم باعث می‌شوند نیروها نزدیک آن مستقر بمانند.
+      const p=flagHoldPoint(u);
+      u.order={x:p.x,y:p.y,flag:true};
     }else{
       const h=nearestEnemyHQ(u);
       if(!h)return;
@@ -2073,8 +2158,8 @@ function teamTowerCount(team){
   return S&&S.towers?S.towers.reduce((n,t)=>n+(t.team===team&&t.hp>0?1:0),0):0;
 }
 function buildTower(team,x,y){
-  // هر بازیکن حداکثر ۶ برج دفاعی سالم می‌تواند هم‌زمان داشته باشد.
-  if(teamTowerCount(team)>=6)return false;
+  // هر بازیکن حداکثر ۲ برج دفاعی سالم می‌تواند هم‌زمان داشته باشد.
+  if(teamTowerCount(team)>=2)return false;
   if(x<24||x>map.W-24||y<30||y>map.H-30||isBlockedPt(x,y))return false;
   /* فقط در قلمرو خودی: جایی که شهر خودی از همه شهرهای دیگر نزدیک‌تر است */
   if(!inTerritory(team,x,y))return false;
@@ -2086,7 +2171,7 @@ function buildTower(team,x,y){
 }
 function placePlayerTower(){
   if(!S||S.phase!=='battle'||S.over)return;
-  if(teamTowerCount(0)>=6||S.money<TOWER_COST)return;
+  if(teamTowerCount(0)>=2||S.money<TOWER_COST)return;
   // با لمس دوباره دکمه، حالت انتخاب محل ساخت لغو می‌شود.
   cfg.buildTower=!cfg.buildTower;
   updateHUD();
@@ -2095,7 +2180,7 @@ function tryPlaceTower(clientX,clientY){
   if(!cfg.buildTower||!S)return false;
   const r=stage.getBoundingClientRect(),sx=clientX-r.left,sy=clientY-r.top;
   const x=(sx-view.ox)/view.scale-MAP_MARGIN,y=(sy-view.oy)/view.scale-MAP_MARGIN;
-  if(teamTowerCount(0)>=6){cfg.buildTower=false;updateHUD();return true;}
+  if(teamTowerCount(0)>=2){cfg.buildTower=false;updateHUD();return true;}
   if(S.money<TOWER_COST||!buildTower(0,x,y))return true;
   S.money-=TOWER_COST;cfg.buildTower=false;
   updateHUD();return true;
@@ -2194,7 +2279,7 @@ function update(dt){
     // هر ۵ دقیقه، هر کامپیوتر مستقل ترکیب نیروهای مورد علاقه‌اش را عوض می‌کند.
     if(S.time-(S.aiStrategyChangedAt[i]||0)>=300){nextAiStrategy(i);}
     if(S.aiAt[i]!=null&&S.time>=S.aiAt[i]){S.aiAt[i]=null;aiBuy(i);}
-    if(S.time>=15&&S.hq[i].hp>0&&teamTowerCount(i)<6&&S.time>=S.towerReady[i]){
+    if(S.time>=15&&S.hq[i].hp>0&&teamTowerCount(i)<2&&S.time>=S.towerReady[i]){
       const h=S.hq[i];
       let built=false;
       for(let k=0;k<30;k++){
@@ -2429,24 +2514,111 @@ function pickWeighted(w,r){
   return w.length-1;
 }
 const frac=v=>v-Math.floor(v);
-const TERRAIN_TILE=640, terrainTiles=new Map();
+const SUBN=Math.round((CELL/10)*(CELL/10)), TERRAIN_TILE=640, TERRAIN_PAD=96, terrainTiles=new Map();
+/* داده‌های آب: لبهٔ ساحل هر خانه (بیت‌ها: ۱ بالا، ۲ راست، ۴ پایین، ۸ چپ) و عمق تقریبی (۱ کم‌عمق تا ۴ عمیق) */
+function waterData(){
+  if(map.wdata)return map.wdata;
+  const {cols,rows,kind}=map,n=cols*rows,shore=new Uint8Array(n),depth=new Uint8Array(n),q=[];
+  const isW=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows&&kind[y*cols+x]===1;
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    const i=y*cols+x;if(kind[i]!==1)continue;
+    let m=0;
+    if(y>0&&!isW(x,y-1))m|=1;
+    if(x<cols-1&&!isW(x+1,y))m|=2;
+    if(y<rows-1&&!isW(x,y+1))m|=4;
+    if(x>0&&!isW(x-1,y))m|=8;
+    shore[i]=m;if(m){depth[i]=1;q.push(i);}
+  }
+  for(let h=0;h<q.length;h++){
+    const i=q[h],x=i%cols,y=(i/cols)|0;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy;if(!isW(nx,ny))continue;
+      const ni=ny*cols+nx;if(depth[ni])continue;
+      depth[ni]=Math.min(4,depth[i]+1);q.push(ni);
+    }
+  }
+  for(let i=0;i<n;i++)if(kind[i]===1&&!depth[i])depth[i]=4;
+  return (map.wdata={shore,depth});
+}
+/* گوشهٔ گرد: قطعهٔ بین گوشهٔ مربع و کمان دایره را با رنگ دلخواه پر می‌کند تا لبهٔ آب و خشکی از حالت پله‌ای دربیاید */
+function cornerPiece(c,Cx,Cy,sx,sy,R,color){
+  const Ox=Cx-sx*R,Oy=Cy-sy*R,a0=sy>0?Math.PI/2:-Math.PI/2,a1=sx>0?0:Math.PI;
+  const d=((a1-a0+3*Math.PI)%(2*Math.PI))-Math.PI;
+  c.fillStyle=color;c.beginPath();c.moveTo(Cx,Cy);c.lineTo(Cx-sx*R,Cy);
+  c.arc(Ox,Oy,R,a0,a1,d<0);c.closePath();c.fill();
+}
+function roundShores(c,x0,x1,y0,y1,P){
+  const {cols,rows,kind,shade}=map,R=CELL*.42;
+  const inB=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows;
+  const isW=(x,y)=>kind[y*cols+x]===1;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const w=kind[y*cols+x]===1;
+    for(let q=0;q<4;q++){
+      const sx=(q===0||q===3)?-1:1, sy=q<2?-1:1, hx=x+sx, vy=y+sy;
+      if(!inB(hx,y)||!inB(x,vy))continue;
+      if(isW(hx,y)===w||isW(x,vy)===w)continue; // هر دو همسایهٔ کناری باید نوع دیگری باشند
+      const Cx=(sx>0?x+1:x)*CELL, Cy=(sy>0?y+1:y)*CELL;
+      cornerPiece(c,Cx,Cy,sx,sy,R,w?P.ground[shade[y*cols+hx]]:P.water);
+    }
+  }
+}
+function paintWaterCell(c,x,y,P,wd){
+  const i=y*map.cols+x,px=x*CELL,py=y*CELL,d=wd.depth[i],m=wd.shore[i];
+  c.fillStyle=P.water;c.fillRect(px,py,CELL+.5,CELL+.5);
+  if(d>1){c.fillStyle='rgba(4,22,46,'+(.05*(d-1))+')';c.fillRect(px,py,CELL+.5,CELL+.5);}
+  if(m){ // نوار کم‌عمق روشن کنار ساحل
+    const S=CELL*.34,col='rgba(175,242,236,',edge=(x0,y0,x1,y1,rx,ry,rw,rh)=>{
+      const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,col+'.34)');g.addColorStop(1,col+'0)');
+      c.fillStyle=g;c.fillRect(rx,ry,rw,rh);};
+    if(m&1)edge(px,py,px,py+S,px,py,CELL,S);
+    if(m&4)edge(px,py+CELL,px,py+CELL-S,px,py+CELL-S,CELL,S);
+    if(m&8)edge(px,py,px+S,py,px,py,S,CELL);
+    if(m&2)edge(px+CELL,py,px+CELL-S,py,px+CELL-S,py,S,CELL);
+  }
+}
+/* یک درخت یا کوه (خانهٔ i، نمونهٔ j) را به‌صورت یکسان برای کاشی ثابت و درخت‌های متحرک می‌سازد */
+function terrainItem(i,j,k,season,P){
+  const {deco,cols}=map,x=i%cols,y=(i/cols)|0;
+  const a=j?frac(deco[i*4+2]*(13.7+j)+j*.31):deco[i*4+2], b=j?frac(deco[i*4+3]*(11.3+j)+j*.17):deco[i*4+3];
+  const e=frac(deco[i*4]*7.31+deco[i*4+1]*3.17+j*.43), flip=(j?frac(e*5.1+j*.3):deco[i*4+1])<.5;
+  let img,size;
+  if(k===2){
+    const v=Math.min(ROCK_KINDS-1,Math.floor(a*ROCK_KINDS)),tone=Math.floor(e*4),snowy=frac(e*13.7)<P.snow;
+    img=sprite(`r${season}-${v}-${tone}-${+snowy}-${+flip}`,g=>paintRock(g,v,tone,season,snowy),flip);
+    size=.82+b*.34;
+  }else{
+    const v=pickWeighted(TREE_WEIGHTS[season],a),tone=Math.floor(e*TREE_SHADES);
+    img=sprite(`t${season}-${v}-${tone}-${+flip}`,g=>paintTree(g,v,tone,season),flip);
+    size=.86+b*.44;
+  }
+  const cx=j?x*CELL+frac(b*9.13+j*.6)*CELL:x*CELL+CELL/2+(frac(b*9.13)-.5)*CELL*.36;
+  const cy=j?y*CELL+frac(a*11.9+j*.7)*CELL:y*CELL+CELL/2+(frac(a*11.9)-.5)*CELL*.36;
+  return {img,size,cx,cy};
+}
 function drawTerrain(c,bounds){
   const {cols,rows,kind,shade,deco}=map, season=map.season||0, P=SEASONS[season];
   const x0=Math.max(0,Math.floor(bounds.x0/CELL)),x1=Math.min(cols,Math.ceil(bounds.x1/CELL));
   const y0=Math.max(0,Math.floor(bounds.y0/CELL)),y1=Math.min(rows,Math.ceil(bounds.y1/CELL));
+  const wd=waterData();
+  // ۱) زمین و آب پایه
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
     const i=y*cols+x, k=kind[i], px=x*CELL, py=y*CELL;
-    if(k===1||k===4){
+    if(k===1)paintWaterCell(c,x,y,P,wd);
+    else if(k===4){
       c.fillStyle=P.water;c.fillRect(px,py,CELL+.5,CELL+.5);
-      if(k===1){c.fillStyle=P.ripple;c.fillRect(px+3+deco[i*4]*6,py+5+deco[i*4+1]*9,9,1.5);}
-      else{
-        c.fillStyle='#8c6b40';c.fillRect(px,py+1,CELL+.5,CELL-2);
-        c.fillStyle='#5f4727';for(let k2=0;k2<4;k2++)c.fillRect(px+k2*5+4,py+1,1.2,CELL-2);
+      c.fillStyle='#8c6b40';c.fillRect(px,py+1,CELL+.5,CELL-2);
+      c.fillStyle='#5f4727';for(let k2=0;k2<4;k2++)c.fillRect(px+k2*(CELL/4)+2,py+1,1.2,CELL-2);
+    }else{
+      // هر خانه از چهار ربع ۲۰ تایی با سایه‌های جدا ساخته می‌شود تا زمین مثل قبل ریزبافت دیده شود و مربع‌های ۴۰ تایی توی چشم نزنند
+      const H=CELL/2;
+      for(let q=0;q<4;q++){
+        const sh=q?Math.floor(frac(deco[i*4+q]*(11.7+q)+q*.37)*3):shade[i];
+        c.fillStyle=P.ground[sh];c.fillRect(px+(q&1)*H,py+(q>>1)*H,H+.5,H+.5);
       }
-    }else{c.fillStyle=P.ground[shade[i]];c.fillRect(px,py,CELL+.5,CELL+.5);}
+    }
   }
-  // لکه‌های نرم رنگی روی زمین و جزئیات فصلی (گل، علف، برگ یا برف)
-  const prnd=mulberry32((cfg.seed||1)*977+5), patches=Math.round(cols*rows/260);
+  // ۲) لکه‌های نرم رنگی روی زمین
+  const prnd=mulberry32((cfg.seed||1)*977+5), patches=Math.round(map.W*map.H/26000);
   for(let n=0;n<patches;n++){
     const x=prnd()*map.W,y=prnd()*map.H,rx=18+prnd()*60,ry=rx*(.45+prnd()*.4),rot=prnd()*3.14;
     if(x<bounds.x0-rx*2||x>bounds.x1+rx*2||y<bounds.y0-ry*2||y>bounds.y1+ry*2)continue;
@@ -2457,44 +2629,98 @@ function drawTerrain(c,bounds){
     soft.addColorStop(0,col);soft.addColorStop(.45,col);soft.addColorStop(1,col.replace(/[\d.]+\)$/,'0)'));
     c.fillStyle=soft;c.beginPath();c.arc(0,0,1,0,Math.PI*2);c.fill();c.restore();
   }
-  // لکه‌ها نباید روی آب دیده شوند.
+  // ۳) آب دوباره روی لکه‌ها، سپس گل و علف ریز روی خشکی
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
     const i=y*cols+x;
-    if(kind[i]===1){c.fillStyle=P.water;c.fillRect(x*CELL,y*CELL,CELL+.5,CELL+.5);c.fillStyle=P.ripple;c.fillRect(x*CELL+3+deco[i*4]*6,y*CELL+5+deco[i*4+1]*9,9,1.5);}
-    else if(kind[i]===0&&deco[i*4+3]<P.bitRate){
-      const px=x*CELL+deco[i*4]*8,py=y*CELL+deco[i*4+1]*8;
-      c.fillStyle=P.bits[Math.floor(deco[i*4+2]*P.bits.length)];
-      c.fillRect(px,py,2.2,2.2);
-      if(deco[i*4+2]>.5)c.fillRect(px+3,py+2,1.6,1.6);
+    if(kind[i]===1)paintWaterCell(c,x,y,P,wd);
+    else if(kind[i]===0){
+      for(let j=0;j<SUBN;j++){
+        const r3=j?frac(deco[i*4+3]*(7.7+j)+j*.41):deco[i*4+3];
+        if(r3>=P.bitRate)continue;
+        const px=x*CELL+(j?frac(deco[i*4]*(5.3+j)+j*.23):deco[i*4])*(CELL-2),py=y*CELL+(j?frac(deco[i*4+1]*(4.1+j)+j*.57):deco[i*4+1])*(CELL-2);
+        c.fillStyle=P.bits[Math.floor(frac(deco[i*4+2]+j*.29)*P.bits.length)];
+        c.fillRect(px,py,2.2,2.2);
+        if(deco[i*4+2]>.5)c.fillRect(px+3,py+2,1.6,1.6);
+      }
     }
   }
+  // ۴) گوشه‌های گرد ساحل
+  roundShores(c,x0,x1,y0,y1,P);
+  // ۵) درخت‌ها و کوه‌ها: همه با هم از بالا به پایین مرتب می‌شوند تا روی هم درست بیفتند
+  const items=[],swayHide=map.swayOn&&map.swayMask;
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
     const i=y*cols+x, k=kind[i];
     if(k!==2&&k!==3)continue;
-    const a=deco[i*4+2], b=deco[i*4+3], e=frac(deco[i*4]*7.31+deco[i*4+1]*3.17), flip=deco[i*4+1]<.5;
-    let img,size;
-    if(k===2){
-      const v=Math.min(ROCK_KINDS-1,Math.floor(a*ROCK_KINDS)),tone=Math.floor(e*4),snowy=frac(e*13.7)<P.snow;
-      img=sprite(`r${season}-${v}-${tone}-${+snowy}-${+flip}`,g=>paintRock(g,v,tone,season,snowy),flip);
-      size=.82+b*.34;
-    }else{
-      const v=pickWeighted(TREE_WEIGHTS[season],a),tone=Math.floor(e*TREE_SHADES);
-      img=sprite(`t${season}-${v}-${tone}-${+flip}`,g=>paintTree(g,v,tone,season),flip);
-      size=.86+b*.44;
+    for(let j=0;j<SUBN;j++){
+      if(k===3&&swayHide&&map.swayMask[i*SUBN+j])continue;
+      items.push(terrainItem(i,j,k,season,P));
     }
-    const cx=x*CELL+CELL/2+(frac(b*9.13)-.5)*3, cy=y*CELL+CELL/2+(frac(a*11.9)-.5)*3;
-    c.drawImage(img,cx-SPRITE_OX*size,cy-SPRITE_OY*size,SPRITE_W*size,SPRITE_H*size);
   }
+  items.sort((p,q)=>p.cy-q.cy);
+  for(const t of items){const s=t.size;c.drawImage(t.img,t.cx-SPRITE_OX*s,t.cy-SPRITE_OY*s,SPRITE_W*s,SPRITE_H*s);}
   /* برف و باران فقط با ذرات متحرک نمایش داده می‌شوند؛ خطوط مرزی روی نقشه حذف شده‌اند. */
   const zy=map.ZT*CELL;
   c.fillStyle='rgba(255,97,80,.07)';c.fillRect(0,0,map.W,zy);
   c.fillStyle='rgba(77,163,255,.07)';c.fillRect(0,map.H-zy,map.W,zy);
 }
+/* افکت نوری درخت‌ها: حدود ۱۶٪ درخت‌ها؛ تنه و شاخه‌ها ثابت می‌مانند. */
+/* افکت زنده‌ی درخت‌ها: خود درخت کاملاً ثابت می‌ماند؛ فقط نور و ذرات ظریف اطراف تاج درخت حرکت می‌کنند. */
+function buildSway(){
+  const {cols,rows,kind,deco}=map,season=map.season||0,P=SEASONS[season],list=[];
+  for(let i=0;i<cols*rows;i++){
+    if(kind[i]!==3)continue;
+    for(let j=0;j<SUBN;j++){
+      const h=frac(deco[i*4]*91.7+deco[i*4+2]*13.3+deco[i*4+3]*7.1+j*.6180339);
+      if(h>=.16)continue; // همان حدود ۱۶٪ درخت‌ها افکت می‌گیرند
+      const t=terrainItem(i,j,3,season,P);
+      t.ph=frac(h*977.7+j*.37)*6.283;
+      t.amp=.6+frac(h*313.1)*.8;
+      list.push(t);
+    }
+  }
+  list.sort((a,b)=>a.cy-b.cy);
+  // هیچ درختی از لایه‌ی اصلی حذف یا جابه‌جا نمی‌شود.
+  map.swayMask=new Uint8Array(cols*rows*SUBN);
+  map.swayList=list;
+}
+function drawSwayTrees(c,now){
+  if(!map.swayList)return;
+  const left=(-view.ox)/view.scale-MAP_MARGIN-60,right=(view.cw-view.ox)/view.scale-MAP_MARGIN+60;
+  const top=(-view.oy)/view.scale-MAP_MARGIN-70,bottom=(view.ch-view.oy)/view.scale-MAP_MARGIN+60;
+  const cap=renderQuality===0?150:renderQuality===1?100:60;
+  let drawn=0;
+  c.save();
+  c.globalCompositeOperation='screen';
+  for(const t of map.swayList){
+    if(t.cy<top)continue;
+    if(t.cy>bottom)break;
+    if(t.cx<left||t.cx>right)continue;
+    if(drawn++>=cap)break;
+    const s=t.size, phase=now*1.25+t.ph;
+    const pulse=.5+.5*Math.sin(phase);
+    const x=t.cx, y=t.cy-SPRITE_OY*s+SPRITE_H*s*.28;
+    // هاله‌ی بسیار ملایم و ثابت‌المکان؛ فقط شدت نور تغییر می‌کند.
+    c.globalAlpha=.045+.055*pulse;
+    c.fillStyle=(map.season||0)===3?'#d9f3ff':'#b9f5a1';
+    c.beginPath();c.ellipse(x,y,5.5*s,2.2*s,0,0,Math.PI*2);c.fill();
+    // ذرات کوچک نورانی در اطراف تاج؛ حرکت ذرات جای درخت را تغییر نمی‌دهد.
+    c.globalAlpha=.16+.18*pulse;
+    for(let k=0;k<2;k++){
+      const a=phase+k*Math.PI;
+      const px=x+Math.cos(a)*3.2*s;
+      const py=y-5*s+Math.sin(a*1.3)*2.1*s;
+      c.beginPath();c.arc(px,py,Math.max(.7,1.05*s),0,Math.PI*2);c.fill();
+    }
+  }
+  c.restore();
+}
 function rebuildTerrainCache(){
   terrainTiles.clear();
+  if(map){map.swayMask=null;map.swayList=null;map.swayOn=false;map.swayT=-99;map.wdata=null;map.rockMist=null;}
 }
 function drawVisibleTerrain(c){
   if(!map)return;
+  if(!map.swayMask)buildSway();
   const left=clamp((-view.ox/view.scale)-MAP_MARGIN,0,map.W);
   const top=clamp((-view.oy/view.scale)-MAP_MARGIN,0,map.H);
   const right=clamp(((view.cw-view.ox)/view.scale)-MAP_MARGIN,0,map.W);
@@ -2508,13 +2734,35 @@ function drawVisibleTerrain(c){
       tile=document.createElement('canvas');tile.width=TERRAIN_TILE;tile.height=TERRAIN_TILE;
       const tc=tile.getContext('2d',{alpha:false});
       tc.save();tc.translate(-x,-y);
-      drawTerrain(tc,{x0:x,y0:y,x1:Math.min(map.W,x+TERRAIN_TILE),y1:Math.min(map.H,y+TERRAIN_TILE)});
+      // حاشیهٔ اضافه: درخت و کوهی که از کاشی همسایه روی این کاشی افتاده هم کشیده می‌شود و دیگر در مرز کاشی‌ها بریده نمی‌شود.
+      drawTerrain(tc,{x0:Math.max(0,x-TERRAIN_PAD),y0:Math.max(0,y-TERRAIN_PAD),x1:Math.min(map.W,x+TERRAIN_TILE+TERRAIN_PAD),y1:Math.min(map.H,y+TERRAIN_TILE+TERRAIN_PAD)});
       tc.restore();terrainTiles.set(key,tile);
       if(terrainTiles.size>100)terrainTiles.delete(terrainTiles.keys().next().value);
     }
-    // کمی هم‌پوشانی بین کاشی‌های نقشه، درزهای افقی و عمودیِ ناشی از مقیاس‌گذاری را می‌پوشاند.
     c.drawImage(tile,0,0,TERRAIN_TILE,TERRAIN_TILE,x,y,TERRAIN_TILE+1.5,TERRAIN_TILE+1.5);
   }
+}
+/* مه و ابر نرم که آهسته روی کوه‌ها می‌لغزد */
+function drawMountainFx(c,now){
+  if(!map||!map.kind)return;
+  buildWeatherSprites();
+  if(!map.rockMist){
+    const {cols,rows,kind,deco}=map,l=[];
+    for(let i=0;i<cols*rows;i++)if(kind[i]===2&&deco[i*4+1]<.4)l.push({x:(i%cols+.5)*CELL,y:((i/cols)|0)*CELL+CELL*(.15+deco[i*4+2]*.5),ph:deco[i*4+3]*6.283,w:CELL*(2+deco[i*4]*2.2)});
+    map.rockMist=l;
+  }
+  const left=(-view.ox)/view.scale-MAP_MARGIN-120,right=(view.cw-view.ox)/view.scale-MAP_MARGIN+120;
+  const top=(-view.oy)/view.scale-MAP_MARGIN-120,bottom=(view.ch-view.oy)/view.scale-MAP_MARGIN+120;
+  const step=renderQuality>=2?3:renderQuality===1?2:1,winter=(map.season||0)===3;
+  c.save();
+  for(let n=0;n<map.rockMist.length;n+=step){
+    const m=map.rockMist[n];
+    if(m.x<left||m.x>right||m.y<top||m.y>bottom)continue;
+    const a=(winter?.20:.13)*(.55+.45*Math.sin(now*.33+m.ph));
+    const ox=Math.sin(now*.11+m.ph)*CELL*.8,oy=Math.sin(now*.17+m.ph*2)*3-4;
+    c.globalAlpha=a;c.drawImage(WSPR.mistRock,m.x+ox-m.w/2,m.y+oy-m.w*.2,m.w,m.w*.4);
+  }
+  c.restore();
 }
 function drawLightning(c,now){
   if(now>=lightningNext){lightningAt=now;lightningNext=now+15+Math.random()*105;sfx.thunder();}
@@ -2534,113 +2782,353 @@ function drawLightning(c,now){
   c.beginPath();c.moveTo(px,py);c.lineTo(px-18-rand()*20,py+22+rand()*20);c.stroke();
   c.restore();
 }
-/* ---------- animated weather particles ---------- */
+/* ---------- آب‌وهوای جدید: برف کریستالی، باران رگه‌ای با پاشش، مه و درخشش ---------- */
 const weatherParticles=[];
-let weatherLast=0;
-function initWeatherParticles(count=1500){
+let weatherLast=0,weatherWind=0,weatherBurst=0,weatherSig='',weatherMapRef=null;
+const WSPR={ready:false};
+function wCanvas(w,h){const s=document.createElement('canvas');s.width=w;s.height=h;return s;}
+function buildWeatherSprites(){
+  if(WSPR.ready)return;WSPR.ready=true;
+  let s=wCanvas(32,32),g=s.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.4,'rgba(236,246,255,.7)');gr.addColorStop(1,'rgba(230,243,255,0)');
+  g.fillStyle=gr;g.fillRect(0,0,32,32);WSPR.soft=s;
+  // سه مدل دانهٔ برف بلورین: شاخه‌دار، ستاره‌ای ساده، صفحهٔ شش‌ضلعی
+  WSPR.flake=[0,1,2].map(v=>{
+    const f=wCanvas(64,64),h=f.getContext('2d');h.translate(32,32);
+    h.strokeStyle='#ffffff';h.lineCap='round';h.shadowColor='rgba(190,225,255,.95)';h.shadowBlur=5;
+    const arm=(L,w)=>{
+      h.lineWidth=w;
+      for(let k=0;k<6;k++){
+        h.save();h.rotate(k*Math.PI/3);
+        h.beginPath();h.moveTo(0,0);h.lineTo(0,-L);h.stroke();
+        if(v!==1){
+          for(const t of (v===0?[.5,.76]:[.62])){
+            const by=-L*t,bl=L*(v===0?.34:.28);
+            h.lineWidth=w*.7;h.beginPath();h.moveTo(0,by);h.lineTo(-bl*.8,by-bl*.6);h.moveTo(0,by);h.lineTo(bl*.8,by-bl*.6);h.stroke();h.lineWidth=w;
+          }
+        }
+        h.restore();
+      }
+    };
+    if(v===2){
+      h.fillStyle='rgba(255,255,255,.55)';h.beginPath();
+      for(let k=0;k<6;k++){const a=k*Math.PI/3;h.lineTo(Math.cos(a)*13,Math.sin(a)*13);}
+      h.closePath();h.fill();h.lineWidth=2;h.stroke();arm(25,2);
+    }else if(v===1){arm(24,2.6);h.fillStyle='#fff';h.beginPath();h.arc(0,0,4,0,6.3);h.fill();}
+    else arm(25,2.2);
+    return f;
+  });
+  const mist=(r,g2,b,a)=>{
+    const m=wCanvas(128,128),q=m.getContext('2d'),gg=q.createRadialGradient(64,64,0,64,64,64);
+    gg.addColorStop(0,`rgba(${r},${g2},${b},${a})`);gg.addColorStop(.5,`rgba(${r},${g2},${b},${a*.45})`);gg.addColorStop(1,`rgba(${r},${g2},${b},0)`);
+    q.fillStyle=gg;q.fillRect(0,0,128,128);return m;
+  };
+  WSPR.mistSnow=mist(240,248,255,.55);WSPR.mistRain=mist(150,172,196,.5);WSPR.mistRock=mist(245,248,250,.6);
+}
+/* میدان نرم برف و باران: لبهٔ پلکانی خانه‌های ۴۰ تایی به لبهٔ محو و طبیعی تبدیل می‌شود (فقط برای ظاهر) */
+function blur3(src,cols,rows){
+  const out=new Float32Array(src.length);
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    let sum=0,n=0;
+    for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=rows)continue;
+      for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=cols)continue;sum+=src[yy*cols+xx];n++;}}
+    out[y*cols+x]=sum/n;
+  }
+  return out;
+}
+function wSample(arr,x,y){
+  const cols=map.cols,rows=map.rows,gx=x/CELL-.5,gy=y/CELL-.5;
+  let x0=Math.floor(gx),y0=Math.floor(gy);const fx=gx-x0,fy=gy-y0;
+  let x1=x0+1,y1=y0+1;
+  x0=x0<0?0:x0>=cols?cols-1:x0;x1=x1<0?0:x1>=cols?cols-1:x1;
+  y0=y0<0?0:y0>=rows?rows-1:y0;y1=y1<0?0:y1>=rows?rows-1:y1;
+  const a=arr[y0*cols+x0],b=arr[y0*cols+x1],c2=arr[y1*cols+x0],d=arr[y1*cols+x1];
+  return (a*(1-fx)+b*fx)*(1-fy)+(c2*(1-fx)+d*fx)*fy;
+}
+function buildWeatherFields(){
+  const {cols,rows,weather}=map,sn=new Float32Array(cols*rows),rn=new Float32Array(cols*rows),snowCells=[],rainCells=[];
+  for(let i=0;i<weather.length;i++){
+    if(weather[i]===1){sn[i]=1;snowCells.push(i);}
+    else if(weather[i]===2){rn[i]=1;rainCells.push(i);}
+  }
+  map.snowF=blur3(blur3(sn,cols,rows),cols,rows);
+  map.rainF=blur3(blur3(rn,cols,rows),cols,rows);
+  map.snowCells=snowCells;map.rainCells=rainCells;
+  // بالای هر ستون از ناحیه‌ی برف/باران؛ ذره‌ها از همان‌جا شروع به باریدن می‌کنند
+  const wTop=new Float32Array(cols*rows);
+  for(let x=0;x<cols;x++){let prev=0,top=0;for(let y=0;y<rows;y++){const t=weather[y*cols+x];if(t!==prev){prev=t;top=Math.max(0,y*CELL-CELL*.6);}wTop[y*cols+x]=top;}}
+  map.wTop=wTop;map.wMist=null;map.wSparks=null;
+}
+function respawnWP(p,first){
+  const list=p.rain?map.rainCells:map.snowCells;
+  if(!list||!list.length){p.x=p.y=-9999;p.vis=false;p.grace=9;return;}
+  const i=list[(Math.random()*list.length)|0],cx=i%map.cols,cy=(i/map.cols)|0;
+  p.x=(cx+Math.random())*CELL;
+  p.y=first?(cy+Math.random())*CELL:map.wTop[i]-Math.random()*30;
+  p.grace=.8;
+}
+function rebuildWeatherParticles(){
   weatherParticles.length=0;
-  const rainCount=Math.round(count/3);
-  for(let i=0;i<count;i++){
-    weatherParticles.push({
-      x:Math.random()*map.W,
-      y:Math.random()*map.H,
-      speed:95+Math.random()*155,
-      drift:(Math.random()-.5)*58,
-      size:1+Math.random()*1.7,
-      phase:Math.random()*Math.PI*2,
-      len:10+Math.random()*17,
-      rain:i<rainCount
-    });
+  if(!map||!map.snowCells)return;
+  const q=typeof renderQuality==='number'?renderQuality:0,army=S&&S.units?S.units.length:0;
+  const k=q>=2?(army>=380?.28:.4):q===1?.62:1;
+  const nSnow=Math.min(1500,Math.round(map.snowCells.length*1.5*k)),nRain=Math.min(1800,Math.round(map.rainCells.length*2.2*k));
+  for(let n=0;n<nSnow+nRain;n++){
+    const rain=n>=nSnow,z=Math.random();
+    const p={rain,z,x:0,y:0,th:Math.random()*.85,vis:false,grace:0,
+      phase:Math.random()*6.283,swirl:.5+Math.random()*1.3,rot:Math.random()*6.283,spin:(Math.random()-.5)*2.2,fv:(Math.random()*3)|0,
+      speed:rain?330+z*300+Math.random()*80:26+z*58+Math.random()*24,
+      size:rain?0:(z<.4?1.4+z*2:z<.75?2.6+z*3:6+z*7),
+      len:rain?16+z*34:0};
+    respawnWP(p,true);weatherParticles.push(p);
   }
 }
 function updateWeatherParticles(dt,now){
-  // برف و باران همیشه فعال می‌مانند؛ فقط تعداد ذرات متناسب با توان دستگاه کم می‌شود.
-  const armyLoad=S&&S.units?S.units.length:0;
-  const targetCount=renderQuality>=2?(armyLoad>=380?180:280):(renderQuality===1?520:1500);
-  if(weatherParticles.length!==targetCount)initWeatherParticles(targetCount);
-  const wind=Math.sin(now*.22)*28+Math.sin(now*.53)*15+Math.sin(now*1.17)*8;
-  const gust=1+Math.max(0,Math.sin(now*.31))*0.28;
+  if(!map||!map.snowF)return;
+  const army=S&&S.units?S.units.length:0,sig=weatherCycle+'|'+renderQuality+'|'+(army>=380?2:army>=180?1:0);
+  if(weatherMapRef!==map||weatherSig!==sig){weatherMapRef=map;weatherSig=sig;rebuildWeatherParticles();}
+  // باد پایه + تندبادهای دوره‌ای که برف را می‌چرخاند و باران را مایل‌تر می‌کند
+  weatherWind=Math.sin(now*.22)*28+Math.sin(now*.53)*15+Math.sin(now*1.17)*8;
+  const g=Math.sin(now*.17)*Math.sin(now*.43+1.3);
+  weatherBurst=g>0?g*g*g*95:0;
+  const surge=1+weatherBurst/160;
   for(const p of weatherParticles){
-    p.y+=p.speed*dt*(p.rain?gust:.5);
-    p.x+=(p.rain?(p.drift+wind-10):(90+p.speed*.55+wind*1.5)*(1+.3*Math.sin(now*.7)))*dt;
-    if(p.y>map.H+14){p.y=-14;p.x=Math.random()*map.W;}
-    if(p.x>map.W+14)p.x=-14; else if(p.x<-14)p.x=map.W+14;
+    if(p.rain){
+      const kk=.45+p.z*.9;
+      p.y+=p.speed*dt*surge;
+      p.x+=((weatherWind*.7+weatherBurst*1.3)*kk-12)*dt;
+    }else{
+      const flutter=.85+.15*Math.sin(now*.9+p.phase);
+      p.y+=p.speed*dt*flutter*(1+weatherBurst/220);
+      p.x+=((weatherWind*(.5+p.z)+weatherBurst*(.6+p.z*1.2))*1.2+Math.sin(now*p.swirl+p.phase)*(14+p.z*16)+28*(.3+p.z))*dt;
+      p.rot+=p.spin*dt;
+    }
+    if(p.grace>0)p.grace-=dt;
+    if(p.y>map.H+10||p.x<-24||p.x>map.W+24){respawnWP(p,false);continue;}
+    const f=wSample(p.rain?map.rainF:map.snowF,p.x,p.y);
+    if(p.grace<=0&&f<.03){respawnWP(p,false);continue;}
+    p.vis=f>p.th; // کنار لبهٔ ناحیه ذره‌ها کم‌کم کم‌تراکم می‌شوند
   }
 }
-/* آب (شکل ۳): جریان با رگه‌های کف سفید و حلقه‌های موج گاه‌به‌گاه */
-const waterRings=[];
-function drawWaterFx(c,now){
-  if(!map||!map.kind)return;
-  const {cols,rows,kind,deco}=map;
-  const x0=Math.max(0,Math.floor(((-view.ox)/view.scale-MAP_MARGIN)/CELL)),x1=Math.min(cols-1,Math.ceil(((view.cw-view.ox)/view.scale-MAP_MARGIN)/CELL));
-  const y0=Math.max(0,Math.floor(((-view.oy)/view.scale-MAP_MARGIN)/CELL)),y1=Math.min(rows-1,Math.ceil(((view.ch-view.oy)/view.scale-MAP_MARGIN)/CELL));
-  const stride=renderQuality>=2?4:(renderQuality===1?2:1);
-  c.save();c.strokeStyle='rgba(255,255,255,.34)';c.lineWidth=1.3;c.lineCap='round';c.beginPath();
-  for(let y=y0;y<=y1;y+=stride)for(let x=x0;x<=x1;x+=stride){
-    const i=y*cols+x;if(kind[i]!==1||deco[i*4+2]>.5)continue;
-    const f=(now*(.1+deco[i*4+3]*.1)+deco[i*4])%1,px=x*CELL,ly=y*CELL+2+deco[i*4+1]*(CELL-4);
-    const hx=px+f*CELL,len=9*Math.sin(f*Math.PI);
-    c.moveTo(Math.max(px,hx-len),ly);c.lineTo(hx,ly);
+/* مه نرم بالای ناحیهٔ برف (سفید-آبی) و باران (خاکستری-آبی) */
+function drawWeatherMist(c,now,left,right,top,bottom){
+  if(!map.wMist){
+    const l=[];
+    for(const rain of [false,true]){
+      const list=rain?map.rainCells:map.snowCells;if(!list||!list.length)continue;
+      const n=Math.min(44,Math.max(3,Math.round(list.length/9)));
+      for(let k=0;k<n;k++){
+        const i=list[(Math.random()*list.length)|0];
+        l.push({x:(i%map.cols+Math.random())*CELL,y:(((i/map.cols)|0)+Math.random())*CELL,r:CELL*(3+Math.random()*3.4),ph:Math.random()*6.283,a:rain?.10+Math.random()*.10:.09+Math.random()*.12,rain});
+      }
+    }
+    map.wMist=l;
   }
-  c.stroke();
-  // حلقه‌های موج
-  if(waterRings.length<(renderQuality>=2?3:renderQuality===1?6:10)&&Math.random()<(renderQuality>=2?.012:renderQuality===1?.028:.05)&&x1>=x0&&y1>=y0){
-    const rx=x0+Math.floor(Math.random()*(x1-x0+1)),ry=y0+Math.floor(Math.random()*(y1-y0+1));
-    const ok=[0,1,-1].every(d=>kind[ry*cols+Math.min(cols-1,Math.max(0,rx+d))]===1)&&kind[Math.max(0,ry-1)*cols+rx]===1&&kind[Math.min(rows-1,ry+1)*cols+rx]===1;
-    if(ok)waterRings.push({x:rx*CELL+5,y:ry*CELL+5,t0:now});
-  }
-  for(let k=waterRings.length-1;k>=0;k--){
-    const r=waterRings[k],f=(now-r.t0)/1.8;if(f>=1){waterRings.splice(k,1);continue;}
-    c.strokeStyle='rgba(225,245,255,'+(.55*(1-f))+')';c.lineWidth=1.1;
-    c.beginPath();c.ellipse(r.x,r.y,1+f*8,(1+f*8)*.62,0,0,Math.PI*2);c.stroke();
+  const step=renderQuality>=2?2:1;
+  c.save();
+  for(let n=0;n<map.wMist.length;n+=step){
+    const b=map.wMist[n];
+    if(b.x<left-b.r||b.x>right+b.r||b.y<top-b.r||b.y>bottom+b.r)continue;
+    const ox=Math.sin(now*.07+b.ph)*b.r*.3+weatherWind*.4*Math.sin(now*.2+b.ph),oy=Math.cos(now*.05+b.ph*1.7)*b.r*.12;
+    c.globalAlpha=b.a*(.7+.3*Math.sin(now*.23+b.ph*2.1))*(b.rain?.9+Math.min(.4,weatherBurst/200):1);
+    c.drawImage(b.rain?WSPR.mistRain:WSPR.mistSnow,b.x+ox-b.r,b.y+oy-b.r*.7,b.r*2,b.r*1.4);
   }
   c.restore();
 }
-/* پاشش باران (شکل ۱) */
-const rainSplash=[];
-function drawRainSplash(c,now){
-  const left=(-view.ox)/view.scale-MAP_MARGIN,top=(-view.oy)/view.scale-MAP_MARGIN,vw=view.cw/view.scale,vh=view.ch/view.scale;
-  for(let n=0;n<2&&rainSplash.length<70;n++){
-    const x=left+Math.random()*vw,y=top+Math.random()*vh;
-    if(x>=0&&y>=0&&x<map.W&&y<map.H&&map.weather[cellOf(x,y)]===2)rainSplash.push({x,y,t0:now});
+/* برق‌زدن نرم برف‌های روی زمین */
+function drawSnowSparkles(c,now,wk,left,right,top,bottom){
+  if(!map.wSparks){
+    const l=[],{snowCells,cols,deco}=map;
+    for(const i of snowCells){
+      if(deco[i*4+2]>.55)continue;
+      l.push({x:(i%cols+deco[i*4])*CELL,y:(((i/cols)|0)+deco[i*4+1])*CELL,ph:deco[i*4+3]*40,sp:1.2+deco[i*4]*1.6});
+      if(l.length>260)break;
+    }
+    map.wSparks=l;
   }
-  c.save();c.lineWidth=.9;
-  for(let k=rainSplash.length-1;k>=0;k--){
-    const r=rainSplash[k],f=(now-r.t0)/.55;if(f>=1){rainSplash.splice(k,1);continue;}
-    c.strokeStyle='rgba(220,240,255,'+(.5*(1-f))+')';c.beginPath();c.ellipse(r.x,r.y,1+f*4.5,(1+f*4.5)*.5,0,0,Math.PI*2);c.stroke();
+  c.save();c.strokeStyle='#ffffff';c.lineCap='round';c.lineWidth=1.2*Math.min(wk,1.8);
+  const path=new Path2D();let any=false;
+  for(const s of map.wSparks){
+    if(s.x<left||s.x>right||s.y<top||s.y>bottom)continue;
+    const v=Math.sin(now*s.sp+s.ph);if(v<.82)continue;
+    if(wSample(map.snowF,s.x,s.y)<.6)continue;
+    const L=(v-.82)*5.5*7*wk,D=L*.55;
+    path.moveTo(s.x-L,s.y);path.lineTo(s.x+L,s.y);path.moveTo(s.x,s.y-L);path.lineTo(s.x,s.y+L);
+    path.moveTo(s.x-D,s.y-D);path.lineTo(s.x+D,s.y+D);path.moveTo(s.x+D,s.y-D);path.lineTo(s.x-D,s.y+D);any=true;
   }
+  if(any){c.globalAlpha=.9;c.stroke(path);}
   c.restore();
 }
 function drawWeatherParticles(c,now){
-  const left=(-view.ox)/view.scale-MAP_MARGIN-20;
-  const right=(view.cw-view.ox)/view.scale-MAP_MARGIN+20;
-  const top=(-view.oy)/view.scale-MAP_MARGIN-20;
-  const bottom=(view.ch-view.oy)/view.scale-MAP_MARGIN+20;
-
-  c.fillStyle='#ffffff';
-  c.beginPath();
+  buildWeatherSprites();
+  if(!map||!map.snowF)return;
+  const left=(-view.ox)/view.scale-MAP_MARGIN-30,right=(view.cw-view.ox)/view.scale-MAP_MARGIN+30;
+  const top=(-view.oy)/view.scale-MAP_MARGIN-30,bottom=(view.ch-view.oy)/view.scale-MAP_MARGIN+30;
+  const wk=clamp(.62/view.scale,1,2.6); // وقتی نقشه کوچک دیده می‌شود ذره‌ها کمی درشت‌تر می‌شوند تا دیده شوند
+  drawWeatherMist(c,now,left,right,top,bottom);
+  c.save();
+  /* ---- برف: نقطهٔ دور، دانهٔ نرم میانی، کریستال چرخان نزدیک ---- */
+  c.fillStyle='#e4f0fb';c.globalAlpha=.55;c.beginPath();
   for(const p of weatherParticles){
-    if(p.rain)continue;
+    if(p.rain||!p.vis||p.z>=.4)continue;
     if(p.x<left||p.x>right||p.y<top||p.y>bottom)continue;
-    if(map.weather[cellOf(p.x,p.y)]!==1)continue;
-    const x=p.x+Math.sin(now*1.55+p.phase)*5.5+Math.sin(now*.7+p.phase)*2, y=p.y;
-    c.rect(x-p.size,y-p.size,p.size*2.2,p.size*2.2);
-    c.moveTo(x,y);c.lineTo(x-p.size*5,y-p.size*2);
+    const x=p.x+Math.sin(now*p.swirl+p.phase)*(3+p.z*5),r=p.size*wk*.6;
+    c.moveTo(x+r,p.y);c.arc(x,p.y,r,0,6.2832);
   }
-  c.globalAlpha=.82;c.fill();c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1;c.stroke();
-
-  c.strokeStyle='#d5f1ff';c.lineWidth=1.15;
-  c.beginPath();
+  c.fill();
+  c.globalAlpha=.9;
   for(const p of weatherParticles){
-    if(!p.rain)continue;
+    if(p.rain||!p.vis||p.z<.4||p.z>=.75)continue;
     if(p.x<left||p.x>right||p.y<top||p.y>bottom)continue;
-    if(map.weather[cellOf(p.x,p.y)]!==2)continue;
-    const slope=.62+Math.sin(now*.65+p.phase)*.18;
-    c.moveTo(p.x,p.y);
-    c.lineTo(p.x-p.len*slope-(Math.sin(now*1.4+p.phase)*3),p.y+p.len*1.25);
+    const x=p.x+Math.sin(now*p.swirl+p.phase)*(3+p.z*5),d=p.size*wk*2.2;
+    c.drawImage(WSPR.soft,x-d/2,p.y-d/2,d,d);
   }
-  c.globalAlpha=.58;c.stroke();
+  const M=c.getTransform();
+  c.globalAlpha=.96;
+  for(const p of weatherParticles){
+    if(p.rain||!p.vis||p.z<.75)continue;
+    if(p.x<left||p.x>right||p.y<top||p.y>bottom)continue;
+    const x=p.x+Math.sin(now*p.swirl+p.phase)*(3+p.z*5),sc=p.size*wk*.95/64,cs=Math.cos(p.rot)*sc,sn=Math.sin(p.rot)*sc;
+    c.setTransform(M.a*cs+M.c*sn,M.b*cs+M.d*sn,-M.a*sn+M.c*cs,-M.b*sn+M.d*cs,M.a*x+M.c*p.y+M.e,M.b*x+M.d*p.y+M.f);
+    c.drawImage(WSPR.flake[p.fv],-32,-32);
+  }
+  c.setTransform(M);
+  c.restore();
+  if(map.snowCells.length)drawSnowSparkles(c,now,wk,left,right,top,bottom);
+  /* ---- باران: رگهٔ مایل با دم کم‌رنگ و سر روشن، در سه لایهٔ عمق؛ جهت با باد و تندباد عوض می‌شود ---- */
+  const slope=weatherWind*.7+weatherBurst*1.3-12,lenK=.7+.3*wk;
+  const cols3=['#9fc2da','#bddcf0','#e3f4ff'],wid=[.9,1.25,1.7],alp=[.28,.42,.62];
+  c.save();c.lineCap='round';
+  for(let layer=0;layer<3;layer++){
+    const hp=new Path2D();
+    c.beginPath();
+    for(const p of weatherParticles){
+      if(!p.rain||!p.vis||(p.z<.34?0:p.z<.7?1:2)!==layer)continue;
+      if(p.x<left||p.x>right||p.y<top||p.y>bottom)continue;
+      const vx=slope*(.45+p.z*.9),d=Math.hypot(vx,p.speed)||1,ux=vx/d,uy=p.speed/d,L=p.len*lenK;
+      const tx=p.x-ux*L,ty=p.y-uy*L,mx=p.x-ux*L*.4,my=p.y-uy*L*.4;
+      c.moveTo(tx,ty);c.lineTo(mx,my);
+      hp.moveTo(mx,my);hp.lineTo(p.x,p.y);
+    }
+    c.strokeStyle=cols3[layer];c.lineWidth=wid[layer]*wk;c.globalAlpha=alp[layer]*.8;c.stroke();
+    c.strokeStyle='#ffffff';c.lineWidth=wid[layer]*wk*1.1;c.globalAlpha=Math.min(1,alp[layer]*1.15);c.stroke(hp);
+  }
+  c.restore();
+}
+/* پاشش باران روی زمین: حلقهٔ موج + چند قطرهٔ پرتابی */
+const rainSplash=[];
+function drawRainSplash(c,now){
+  if(!map||!map.rainCells||!map.rainCells.length){rainSplash.length=0;return;}
+  const left=(-view.ox)/view.scale-MAP_MARGIN,top=(-view.oy)/view.scale-MAP_MARGIN,right=left+view.cw/view.scale,bottom=top+view.ch/view.scale;
+  const q=renderQuality,cap=q===0?100:q===1?55:26,wk=clamp(.62/view.scale,1,2.4);
+  for(let n=0;n<(q===0?7:q===1?4:2)&&rainSplash.length<cap;n++){
+    const i=map.rainCells[(Math.random()*map.rainCells.length)|0];
+    const x=(i%map.cols+Math.random())*CELL,y=(((i/map.cols)|0)+Math.random())*CELL;
+    if(x<left||x>right||y<top||y>bottom)continue;
+    if(wSample(map.rainF,x,y)<.55)continue;
+    rainSplash.push({x,y,t0:now,a:Math.random()*6.28});
+  }
+  c.save();c.lineWidth=1.1*wk;
+  for(let k=rainSplash.length-1;k>=0;k--){
+    const r=rainSplash[k],f=(now-r.t0)/.7;if(f>=1){rainSplash.splice(k,1);continue;}
+    const rad=(1+f*7)*wk;
+    c.strokeStyle='rgba(225,244,255,'+(.62*(1-f))+')';
+    c.beginPath();c.ellipse(r.x,r.y,rad,rad*.5,0,0,Math.PI*2);c.stroke();
+    if(f<.55&&q<2){
+      c.fillStyle='rgba(235,248,255,'+(.8*(1-f/.55))+')';c.beginPath();
+      for(let d=0;d<3;d++){
+        const a=r.a+d*2.09,hh=Math.sin(f/.55*Math.PI)*6*wk,dx=Math.cos(a)*f*11*wk,dy=Math.sin(a)*f*5*wk;
+        c.moveTo(r.x+dx+1.1*wk,r.y+dy-hh);c.arc(r.x+dx,r.y+dy-hh,1.1*wk,0,6.2832);
+      }
+      c.fill();
+    }
+  }
+  c.restore();
+}
+/* ---------- آب: موج‌های رونده، کف ساحل، برق‌زدن نور و حلقه‌های موج ---------- */
+const waterRings=[];
+function drawWaterFx(c,now){
+  if(!map||!map.kind)return;
+  const wd=waterData(),{shore,depth}=wd,{cols,rows,kind,deco}=map;
+  const x0=Math.max(0,Math.floor(((-view.ox)/view.scale-MAP_MARGIN)/CELL)),x1=Math.min(cols-1,Math.ceil(((view.cw-view.ox)/view.scale-MAP_MARGIN)/CELL));
+  const y0=Math.max(0,Math.floor(((-view.oy)/view.scale-MAP_MARGIN)/CELL)),y1=Math.min(rows-1,Math.ceil(((view.ch-view.oy)/view.scale-MAP_MARGIN)/CELL));
+  const q=renderQuality,wk=clamp(.62/view.scale,1,2.4),R=CELL*.42;
+  const waveA=new Path2D(),waveB=new Path2D(),foamA=new Path2D(),foamB=new Path2D(),glint=new Path2D();
+  let anyGlint=false;
+  const breath=Math.sin(now*1.1);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const i=y*cols+x;if(kind[i]!==1)continue;
+    const px=x*CELL,py=y*CELL,m=shore[i],d0=deco[i*4],d1=deco[i*4+1],d2=deco[i*4+2],d3=deco[i*4+3];
+    const ml=(m&8)?R*.9:4,mr=(m&2)?R*.9:4,mt=(m&1)?R*.9:4,mb=(m&4)?R*.9:4;
+    const ph=now*(.45+d3*.4)+d0*6.28;
+    // ۱) دو موج رونده
+    if(q<2||((x+y)&1)===0){
+      for(let w=0;w<2;w++){
+        const span=CELL-ml-mr,hgt=CELL-mt-mb,ly=py+mt+(w?.68:.3)*hgt+(d1-.5)*hgt*.18,P=w?waveB:waveA,amp=(1.3+d3*1.2)*Math.min(wk,1.6);
+        const sx=px+ml; // فاز موج با زمان عوض می‌شود و موج در سطح می‌لغزد
+        for(let t=0;t<=6;t++){
+          const xx=sx+span*t/6,yy=ly+Math.sin(ph*2+t*1.15+w*2.1)*amp;
+          if(t)P.lineTo(xx,yy);else P.moveTo(xx,yy);
+        }
+      }
+    }
+    // ۲) برق‌زدن نور
+    if(d2<.3&&q<2){
+      const tw=Math.sin(now*(1.1+d3*1.3)+d0*40);
+      if(tw>.84){
+        const gx=px+ml+(CELL-ml-mr)*d0,gy=py+mt+(CELL-mt-mb)*d1,L=(tw-.84)*6.2*5*wk;
+        glint.moveTo(gx-L,gy);glint.lineTo(gx+L,gy);glint.moveTo(gx,gy-L*.8);glint.lineTo(gx,gy+L*.8);anyGlint=true;
+      }
+    }
+    // ۳) کف ساحل که مثل موج جلو و عقب می‌رود
+    if(m){
+      const F=((x+y)&1)?foamA:foamB,sw=(((x+y)&1)?breath:-breath)*.5+.5,off=2+sw*3.4;
+      const seg=(ax,ay,bx,by,nx,ny)=>{ // خط موجی از a تا b، با جابه‌جایی نرمال (nx,ny) به سمت داخل آب
+        for(let t=0;t<=6;t++){
+          const u=t/6,wob=Math.sin(now*1.5+d0*20+t*1.3)*1.4;
+          const xx=ax+(bx-ax)*u+nx*(off+wob),yy=ay+(by-ay)*u+ny*(off+wob);
+          if(t)F.lineTo(xx,yy);else F.moveTo(xx,yy);
+        }
+      };
+      if(m&1)seg(px+((m&8)?R:5),py,px+CELL-((m&2)?R:5),py,0,1);
+      if(m&4)seg(px+((m&8)?R:5),py+CELL,px+CELL-((m&2)?R:5),py+CELL,0,-1);
+      if(m&8)seg(px,py+((m&1)?R:5),px,py+CELL-((m&4)?R:5),1,0);
+      if(m&2)seg(px+CELL,py+((m&1)?R:5),px+CELL,py+CELL-((m&4)?R:5),-1,0);
+      // قوس کف در گوشه‌های گرد
+      const rr2=R-off*.6,arc=(cx,cy,a0,a1)=>{F.moveTo(cx+Math.cos(a0)*rr2,cy+Math.sin(a0)*rr2);F.arc(cx,cy,rr2,a0,a1);};
+      if((m&1)&&(m&2))arc(px+CELL-R,py+R,-Math.PI/2,0);
+      if((m&2)&&(m&4))arc(px+CELL-R,py+CELL-R,0,Math.PI/2);
+      if((m&4)&&(m&8))arc(px+R,py+CELL-R,Math.PI/2,Math.PI);
+      if((m&8)&&(m&1))arc(px+R,py+R,Math.PI,Math.PI*1.5);
+    }
+  }
+  c.save();c.lineCap='round';c.lineJoin='round';
+  c.lineWidth=1.5*wk;
+  c.strokeStyle='rgba(236,251,255,1)';
+  c.globalAlpha=.20+.07*Math.sin(now*.8);c.stroke(waveA);
+  c.globalAlpha=.14+.07*Math.sin(now*.8+2);c.stroke(waveB);
+  c.lineWidth=2.3*Math.min(wk,1.9);c.strokeStyle='#ffffff';
+  c.globalAlpha=.30+.30*(.5+.5*breath);c.stroke(foamA);
+  c.globalAlpha=.30+.30*(.5-.5*breath);c.stroke(foamB);
+  if(anyGlint){c.lineWidth=1.3*Math.min(wk,1.7);c.globalAlpha=.9;c.strokeStyle='#ffffff';c.stroke(glint);}
+  // ۴) حلقه‌های موج دوتایی
+  const maxRings=q>=2?3:q===1?6:11;
+  if(waterRings.length<maxRings&&Math.random()<(q>=2?.02:q===1?.04:.07)&&x1>=x0&&y1>=y0){
+    const rx=x0+Math.floor(Math.random()*(x1-x0+1)),ry=y0+Math.floor(Math.random()*(y1-y0+1));
+    if(kind[ry*cols+rx]===1&&depth[ry*cols+rx]>=2)waterRings.push({x:(rx+Math.random())*CELL,y:(ry+Math.random())*CELL,t0:now});
+  }
   c.globalAlpha=1;
+  for(let k=waterRings.length-1;k>=0;k--){
+    const r=waterRings[k],f=(now-r.t0)/2.4;if(f>=1){waterRings.splice(k,1);continue;}
+    c.lineWidth=1.3*wk;
+    for(let ring=0;ring<2;ring++){
+      const ff=f-ring*.18;if(ff<=0)continue;
+      c.strokeStyle='rgba(230,248,255,'+(.6*(1-ff))+')';
+      const rad=(2+ff*15)*Math.min(wk,1.8);
+      c.beginPath();c.ellipse(r.x,r.y,rad,rad*.6,0,0,Math.PI*2);c.stroke();
+    }
+  }
+  c.restore();
 }
 const NGN_TAU=Math.PI*2;
 function ngnStar(c,x,y,s){const p=[[0,-7],[1.76,-2.43],[6.66,-2.16],[2.85,.93],[4.11,5.66],[0,3],[-4.11,5.66],[-2.85,.93],[-6.66,-2.16],[-1.76,-2.43]];c.beginPath();p.forEach((q,i)=>{const px=x+q[0]*s,py=y+q[1]*s;if(i)c.lineTo(px,py);else c.moveTo(px,py);});c.closePath();}
@@ -3292,6 +3780,15 @@ function sampleRenderPerformance(ts){
   else if(fpsEstimate>50)renderQuality=Math.min(renderQuality,1);
   fpsWindowFrames=0;fpsWindowStart=ts;
 }
+function drawPlayerFlag(c,now){
+  if(!S||!S.flag)return;
+  const f=S.flag,col=TEAM_COL[f.team]||TEAM_COL[0],pulse=.78+.22*Math.sin(now*5.2);
+  c.save();c.translate(f.x,f.y);c.globalAlpha=.22+.12*pulse;c.fillStyle=col;c.beginPath();c.arc(0,0,24*pulse,0,Math.PI*2);c.fill();
+  c.globalAlpha=1;c.lineWidth=3;c.strokeStyle='#f4f4ed';c.beginPath();c.moveTo(0,18);c.lineTo(0,-29);c.stroke();
+  c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=1.6;c.beginPath();c.moveTo(1,-28);c.lineTo(27,-22);c.lineTo(1,-12);c.closePath();c.fill();c.stroke();
+  c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(0,20,10,3,0,0,Math.PI*2);c.fill();c.restore();
+}
+
 function draw(){
   const c=ctx;
   c.setTransform(view.dpr,0,0,view.dpr,0,0);
@@ -3300,21 +3797,19 @@ function draw(){
   c.setTransform(view.dpr*view.scale,0,0,view.dpr*view.scale,view.dpr*view.ox,view.dpr*view.oy);
   c.fillStyle='#020403';c.fillRect(0,0,cameraW(),cameraH());
   c.save();c.translate(MAP_MARGIN,MAP_MARGIN);
-  drawVisibleTerrain(c);
   const nowSec=performance.now()/1000;
+  drawVisibleTerrain(c);
+  // انیمیشن آب همیشه روشن است؛ فقط تراکم جزئیات آن با افت عملکرد کاهش می‌یابد.
+  drawWaterFx(c,nowSec);
+  drawSwayTrees(c,nowSec);
+  drawMountainFx(c,nowSec);
   const weatherDt=Math.min(.06,nowSec-weatherLast||0);
   weatherLast=nowSec;
   // برف و باران در تمام سطوح کیفیت نمایش داده می‌شوند؛ کیفیت پایین فقط تراکم را کم می‌کند.
   updateWeatherParticles(weatherDt,nowSec);
   drawWeatherParticles(c,nowSec);
-  // انیمیشن آب همیشه روشن است؛ فقط تراکم جزئیات آن با افت عملکرد کاهش می‌یابد.
-  drawWaterFx(c,nowSec);
-  if(renderQuality===0){
-    drawRainSplash(c,nowSec);
-    drawLightning(c,nowSec);
-  }else if(renderQuality===1){
-    drawRainSplash(c,nowSec);
-  }
+  drawRainSplash(c,nowSec);
+  if(renderQuality===0)drawLightning(c,nowSec);
   for(const h of S.hq)drawHQ(c,h);
   if(S.phase==='battle'&&S.time<15){
     const h=S.hq[0], pulse=.82+Math.sin(performance.now()/115)*.18;
@@ -3326,7 +3821,11 @@ function draw(){
   }
   for(const t of S.towers)if(t.hp>0||(t.deadT&&performance.now()-t.deadT<2600))drawTower(c,t);
   const anim=performance.now()/1000;
-  if(renderQuality===0)for(const a of S.animals)drawAnimal(c,a);
+  {
+    const l=(-view.ox)/view.scale-MAP_MARGIN-60,r=(view.cw-view.ox)/view.scale-MAP_MARGIN+60;
+    const t=(-view.oy)/view.scale-MAP_MARGIN-60,bt=(view.ch-view.oy)/view.scale-MAP_MARGIN+60;
+    for(const a of S.animals)if(a.x>l&&a.x<r&&a.y>t&&a.y<bt)drawAnimal(c,a);
+  }
   if(drawOrderFrame!==((frameN/4)|0)||cachedDrawOrder.length!==S.units.length){
     cachedDrawOrder=S.units.slice().sort((a,b)=>(Number(!!a.t.air)-Number(!!b.t.air))||a.y-b.y);
     drawOrderFrame=(frameN/4)|0;
@@ -3348,7 +3847,8 @@ function draw(){
     if(useSprites)drawUnitCached(c,u,anim);else drawUnit(c,u,anim);
   }
   if(!airLayer)drawFx(c);
-  if(renderQuality===0)drawBirds(c,anim);
+  drawBirds(c,anim); // پرنده‌ها در همهٔ سطوح کیفیت رسم می‌شوند
+  drawPlayerFlag(c,anim);
   drawPops(c);
   c.restore();
 }
@@ -3470,27 +3970,45 @@ function buildUI(){
 }
 $('#buys').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(b)buy(b.dataset.buy);});
 $('#btnTower').addEventListener('click',placePlayerTower);
-stage.addEventListener('click',e=>{if(e.target.closest('#end'))return;if(cfg.buildTower){tryPlaceTower(e.clientX,e.clientY);return;}if(S&&S.phase==='setup'&&e.target===cv)choosePlayerHome(e.clientX,e.clientY);});
+stage.addEventListener('click',e=>{
+  if(e.target.closest('button,#end'))return;
+  if(cfg.buildTower){tryPlaceTower(e.clientX,e.clientY);return;}
+  if(S&&S.phase==='battle'&&flagMode){
+    const r=stage.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
+    const x=clamp((sx-view.ox)/view.scale-MAP_MARGIN,12,map.W-12),y=clamp((sy-view.oy)/view.scale-MAP_MARGIN,12,map.H-12);
+    S.flag={x,y,team:0};for(const u of S.units)if(u.team===0){u.order=null;u.pause=0;}flagMode=false;$('#btnFlag').classList.remove('flag-placing');sfx.click();return;
+  }
+  if(S&&S.phase==='setup'&&e.target===cv)choosePlayerHome(e.clientX,e.clientY);
+});
 let menuPrevPause=false;
 function openMenu(){
   if(!S||S.over||S.phase!=='battle'||!$('#menuOv').hidden)return;
-  menuPrevPause=cfg.paused;cfg.paused=true;$('#btnPause').textContent='ادامه';$('#menuOv').hidden=false;
+  menuPrevPause=cfg.paused;cfg.paused=true;$('#menuOv').hidden=false;
 }
 function closeMenu(){
-  $('#menuOv').hidden=true;cfg.paused=menuPrevPause;$('#btnPause').textContent=cfg.paused?'ادامه':'مکث';
+  $('#menuOv').hidden=true;cfg.paused=menuPrevPause;
 }
 $('#btnSpeed').addEventListener('click',()=>{sfx.unlock();sfx.click();openMenu();});
 $('#menuResume').addEventListener('click',()=>{sfx.click();closeMenu();});
-$('#menuFinish').addEventListener('click',()=>{sfx.click();closeMenu();cfg.paused=false;$('#btnPause').textContent='مکث';finish(false);});
-$('#menuHome').addEventListener('click',()=>{sfx.click();$('#menuOv').hidden=true;cfg.paused=false;$('#btnPause').textContent='مکث';backToSetup(false);});
-$('#btnPause').addEventListener('click',e=>{sfx.unlock();sfx.click();cfg.paused=!cfg.paused;e.currentTarget.textContent=cfg.paused?'ادامه':'مکث';});
+$('#menuFinish').addEventListener('click',()=>{sfx.click();closeMenu();cfg.paused=false;finish(false);});
+$('#menuHome').addEventListener('click',()=>{sfx.click();$('#menuOv').hidden=true;cfg.paused=false;backToSetup(false);});
+
 $('#btnSound').addEventListener('click',e=>{sfx.unlock();const on=sfx.toggle();e.currentTarget.textContent=on?'🔊':'🔇';});
+$('#btnFlag').addEventListener('click',()=>{if(!S||S.phase!=='battle'||S.over)return;sfx.unlock();sfx.click();if(flagMode||S.flag){flagMode=false;S.flag=null;for(const u of S.units)if(u.team===0){if(u.order&&u.order.flag)u.order=null;u.pause=0;}$('#btnFlag').classList.remove('flag-placing');}else{flagMode=true;$('#btnFlag').classList.add('flag-placing');showTip('محل پرچم را روی نقشه لمس کن',2200);}});
 function setStance(s,announce){
   if(!cfg.stanceUnlocked)return;
   cfg.stance=s;sfx.unlock();sfx.stance(s);
   $('#btnAtk').setAttribute('aria-pressed',s==='attack');
   $('#btnDef').setAttribute('aria-pressed',s==='defend');
-  if(S){for(const u of S.units)if(u.team===0){u.order=null;u.pause=0;}}
+  if(S){for(const u of S.units)if(u.team===0){
+    u.order=null;u.pause=0;
+    if(s==='defend'){
+      // با فعال شدن دفاع، هدف‌های تعقیب قبلی کنار گذاشته می‌شوند تا بازگشت فوری آغاز شود.
+      u.target=null;u._escapeTime=0;u._escapeX=u._escapeY=NaN;
+      u._navGoalX=u._navGoalY=u._navPointX=u._navPointY=NaN;u._navRefresh=0;
+      u._stuck=0;u._navHistory=[];
+    }
+  }}
 }
 $('#btnAtk').addEventListener('click',()=>setStance('attack',true));
 $('#btnDef').addEventListener('click',()=>setStance('defend',true));
@@ -3520,12 +4038,12 @@ function updateHUD(){
   const fill=$('#incomeFill');if(fill){fill.style.width=incomePct.toFixed(2)+'%';$('#incomeBar').setAttribute('aria-valuenow',Math.round(incomePct));}
   const towerBtn=$('#btnTower');if(towerBtn){
     const towerCount=teamTowerCount(0);
-    towerBtn.disabled=S.phase!=='battle'||S.money<TOWER_COST||towerCount>=6;
+    towerBtn.disabled=S.phase!=='battle'||S.money<TOWER_COST||towerCount>=2;
     towerBtn.classList.toggle('is-building',!!cfg.buildTower);
     towerBtn.setAttribute('aria-pressed',cfg.buildTower?'true':'false');
     towerBtn.textContent='🏰 برج دفاعی';
     const towerLabel=$('#towerCountLabel');
-    if(towerLabel)towerLabel.textContent='ساخته‌شده: '+fa(towerCount)+' از ۶';
+    if(towerLabel)towerLabel.textContent='ساخته‌شده: '+fa(towerCount)+' از ۲';
   }
   document.querySelectorAll('[data-buy]').forEach(btn=>{btn.disabled=S.money<TBY[btn.dataset.buy].cost||S.phase!=='battle';});
 }
