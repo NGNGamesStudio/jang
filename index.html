@@ -437,13 +437,87 @@ function isBlockedPt(x,y){
   if(x<0||y<0||x>=map.W||y>=map.H)return true;
   return map.blocked[(y/CELL|0)*map.cols+(x/CELL|0)]===1;
 }
+/* ---- مسیریاب سبک: میدان مسیر مشترک، مرحله‌ای و قابل ادامه ----
+   هر میدان فقط تا جایی محاسبه می‌شود که یک نیرو لازم دارد، مقصدهای نزدیک به هم
+   یک میدان مشترک دارند و در هر گام بازی سقف مشخصی برای محاسبه وجود دارد. */
+const NAV_MAX_FIELDS=64, NAV_BUDGET=45000, NAV_BLOCK=8, NAV_NEAR=18;
+let nav=null,navBudget=NAV_BUDGET;
+function resetNav(){nav=null;fcache.clear();}
+function navData(){
+  if(nav&&nav.map===map)return nav;
+  fcache.clear();
+  const {cols,rows,blocked}=map,n=cols*rows;
+  const mask=new Uint8Array(n),comp=new Int32Array(n),q=new Int32Array(n);
+  for(let c=0;c<n;c++){
+    const cx=c%cols,cy=(c/cols)|0;let m=0;
+    for(let k=0;k<8;k++){
+      const dx=N8[k][0],dy=N8[k][1],nx=cx+dx,ny=cy+dy;
+      if(nx<0||ny<0||nx>=cols||ny>=rows||blocked[ny*cols+nx])continue;
+      if(dx&&dy&&(blocked[cy*cols+nx]||blocked[ny*cols+cx]))continue;
+      m|=1<<k;
+    }
+    mask[c]=m;
+  }
+  const off=N8.map(([dx,dy])=>dy*cols+dx);
+  let id=0;
+  for(let s=0;s<n;s++){
+    if(comp[s]||blocked[s])continue;
+    comp[s]=++id;q[0]=s;let a=0,b=1;
+    while(a<b){const c=q[a++],m=mask[c];for(let k=0;k<8;k++)if(m>>k&1){const x=c+off[k];if(!comp[x]){comp[x]=id;q[b++]=x;}}}
+  }
+  nav={map,mask,comp,off,reps:new Map()};
+  return nav;
+}
 function field(goal){
+  const N=navData();
   let f=fcache.get(goal);
-  if(f)return f;
-  f=bfs(map.blocked,map.cols,map.rows,goal);
+  if(f){fcache.delete(goal);fcache.set(goal,f);return f;}
+  if(fcache.size>=NAV_MAX_FIELDS){
+    const k=fcache.keys().next().value;f=fcache.get(k);fcache.delete(k);
+    for(let i=0;i<f.t;i++)f.d[f.q[i]]=-1; // فقط خانه‌های استفاده‌شده پاک می‌شوند
+  }else{
+    const n=map.cols*map.rows;f={d:new Int16Array(n).fill(-1),q:new Int32Array(n),h:0,t:1};
+  }
+  f.h=0;f.t=1;f.d[goal]=0;f.q[0]=goal;
   fcache.set(goal,f);
-  if(fcache.size>140)fcache.delete(fcache.keys().next().value);
   return f;
+}
+/* میدان را تا رسیدن به خانه c ادامه می‌دهد؛ اگر سهم این گام تمام شود false برمی‌گرداند. */
+function growField(f,c){
+  const N=navData(),{mask,off}=N,d=f.d,q=f.q;
+  let h=f.h,t=f.t,left=navBudget;
+  while(h<t&&d[c]<0&&left>0){
+    const a=q[h++],m=mask[a],nd=d[a]+1;left--;
+    for(let k=0;k<8;k++)if(m>>k&1){const x=a+off[k];if(d[x]<0){d[x]=nd;q[t++]=x;}}
+  }
+  f.h=h;f.t=t;navBudget=left;
+  return d[c]>=0||h>=t;
+}
+/* مقصدهای نزدیک به هم در یک بلوک، یک خانه نماینده مشترک می‌گیرند. */
+function sharedGoal(gc,size){
+  const N=navData(),{cols,rows,blocked}=map;
+  const bx=(gc%cols/size)|0,by=(((gc/cols)|0)/size)|0,comp=N.comp[gc];
+  const key=((by*cols+bx)*64+size)*4096+comp;
+  let r=N.reps.get(key);
+  if(r!==undefined)return r;
+  r=gc;let bd=Infinity;
+  const mx=bx*size+(size-1)/2,my=by*size+(size-1)/2;
+  for(let y=by*size;y<Math.min(rows,(by+1)*size);y++)for(let x=bx*size;x<Math.min(cols,(bx+1)*size);x++){
+    const i=y*cols+x;if(blocked[i]||N.comp[i]!==comp)continue;
+    const dd=(x-mx)*(x-mx)+(y-my)*(y-my);if(dd<bd){bd=dd;r=i;}
+  }
+  N.reps.set(key,r);
+  return r;
+}
+/* میدان مسیر برای نیرویی در خانه c به سمت gc. اگر هنوز آماده نیست null. */
+function flowTo(gc,c){
+  const N=navData(),cols=map.cols;
+  const far=Math.max(Math.abs(gc%cols-c%cols),Math.abs(((gc/cols)|0)-((c/cols)|0)))>NAV_NEAR;
+  const f=field(sharedGoal(gc,far?NAV_BLOCK:2));
+  const target=map.blocked[c]?nearestFree(c):c;
+  // خانه‌ای که در ناحیه دیگری است هیچ‌وقت پیدا نمی‌شود؛ جستجوی بیهوده انجام نمی‌شود.
+  if(N.comp[target]!==N.comp[gc])return f.d;
+  return growField(f,target)?f.d:null;
 }
 function nearestFree(c){
   const {cols,rows,blocked}=map, cx=c%cols, cy=(c/cols)|0;
@@ -496,12 +570,13 @@ function stepToward(u,gx,gy,dt){
   const waypointReached=Number.isFinite(u._navPointX)&&Math.hypot(u._navPointX-u.x,u._navPointY-u.y)<CELL*.65;
   u._navRefresh=(u._navRefresh||0)-dt;
   if(goalChanged||u._navRefresh<=0||waypointReached||!Number.isFinite(u._navPointX)){
-    u._navGoalX=gx;u._navGoalY=gy;u._navRefresh=.22;
+    u._navGoalX=gx;u._navGoalY=gy;u._navRefresh=S.units.length>=250?.34+Math.random()*.16:.22;
     if(!lineClear(u.x,u.y,gx,gy)){
       let gc=cellOf(gx,gy);
       if(map.blocked[gc])gc=nearestFree(gc);
-      const d=field(gc), c=cellOf(u.x,u.y), cols=map.cols;
-      if(d[c]>0){
+      const c=cellOf(u.x,u.y), cols=map.cols, d=flowTo(gc,c);
+      if(!d){u._navRefresh=.05;}
+      else if(d[c]>0){
         const cx=c%cols, cy=(c/cols)|0;
         let best=-1,bd=d[c];
         for(const [dx,dy] of N8){
@@ -595,10 +670,10 @@ function trackUnitStuck(u,gx,gy,dt){
   if(!u.t.air){
     let gc=cellOf(gx,gy);
     if(map.blocked[gc])gc=nearestFree(gc);
-    const distField=field(gc),cur=cellOf(u.x,u.y),cols=map.cols;
-    const cx=cur%cols,cy=(cur/cols)|0,curD=distField[cur];
+    const cur=cellOf(u.x,u.y),cols=map.cols,distField=flowTo(gc,cur);
+    const cx=cur%cols,cy=(cur/cols)|0,curD=distField?distField[cur]:0;
     const visited=new Set(hist.map(p=>p.c));
-    for(let r=2;r<=4;r++){
+    for(let r=2;distField&&r<=4;r++){
       for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
         if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
         const nx=cx+dx,ny=cy+dy;
@@ -648,7 +723,8 @@ function relocateWeather(){
   const total=Math.max(1,Math.floor(map.cols*map.rows*.30));
   const snowCount=Math.max(1,Math.round(total*(.4+Math.random()*.2)));
   const chosen=new Set();
-  const frontier=new Set();
+  const frontier=[],queued=new Set();
+  const takeRandom=()=>{const k=Math.floor(Math.random()*frontier.length),v=frontier[k],last=frontier.pop();if(k<frontier.length)frontier[k]=last;return v;};
   const addCell=(i,type)=>{
     if(i<0||i>=map.cols*map.rows||chosen.has(i))return;
     chosen.add(i);map.weather[i]=type;
@@ -657,22 +733,18 @@ function relocateWeather(){
       const nx=x+dx,ny=y+dy;
       if(nx<0||ny<0||nx>=map.cols||ny>=map.rows)continue;
       const ni=ny*map.cols+nx;
-      if(!chosen.has(ni))frontier.add(ni);
+      if(!chosen.has(ni)&&!queued.has(ni)){queued.add(ni);frontier.push(ni);}
     }
   };
   /* ابتدا یک توده برف پیوسته می‌سازیم. */
   addCell(Math.floor(Math.random()*map.weather.length),1);
-  while(chosen.size<snowCount&&frontier.size){
-    const options=Array.from(frontier);
-    const next=options[Math.floor(Math.random()*options.length)];
-    frontier.delete(next);
+  while(chosen.size<snowCount&&frontier.length){
+    const next=takeRandom();
     addCell(next,1);
   }
   /* باران از مرز برف رشد می‌کند؛ بنابراین دو ناحیه به هم چسبیده‌اند. */
-  while(chosen.size<total&&frontier.size){
-    const options=Array.from(frontier);
-    const next=options[Math.floor(Math.random()*options.length)];
-    frontier.delete(next);
+  while(chosen.size<total&&frontier.length){
+    const next=takeRandom();
     addCell(next,2);
   }
   weatherCycle++;
@@ -1479,7 +1551,7 @@ function newMap(seed){
   map=genMap(seed,worldH(),cfg.enemies);
   map.unsized=unsized;
   map.season=Math.abs(seed)%4;
-  fcache.clear();
+  resetNav();
   $('#mapName').textContent=MAP_NAMES[Math.abs(seed)%MAP_NAMES.length]+' · نقشه '+fa(seed%10000)+' · '+SEASONS[map.season].name;
   const pickHelp=$('#homePickHelp');if(pickHelp)pickHelp.textContent='📍 برای انتخاب خانه اصلی خودت، یک نقطه از زمین باز نقشه را لمس کن؛\nبقیه خانه‌ها متعلق به\nکامپیوترها خواهند بود.';
   S=blankState('setup');
@@ -1516,7 +1588,7 @@ function choosePlayerHome(clientX,clientY){
   }
   for(let i=0;i<map.blocked.length;i++)map.blocked[i]=(map.kind[i]===1||map.kind[i]===2||map.kind[i]===3)?1:0;
   if(S.hq&&S.hq[0]){S.hq[0].x=best.x;S.hq[0].y=best.y;}
-  cfg.homeSelected=true;fcache.clear();rebuildTerrainCache();
+  cfg.homeSelected=true;resetNav();rebuildTerrainCache();
   const help=$('#homePickHelp');if(help)help.textContent='✓ خانه اصلی تو انتخاب شد؛\nبقیه خانه‌ها متعلق به کامپیوترها هستند.\nبرای تغییر، نقطه دیگری از زمین باز را لمس کن.';
   return true;
 }
@@ -1643,32 +1715,22 @@ function findTarget(u){
     return best;
   }
   const {cell,cols,teams}=index;
-  const cx=Math.max(0,Math.min(cols-1,u.x/cell|0));
-  const cy=Math.max(0,u.y/cell|0);
-  const maxRing=Math.ceil(Math.max(map.W,map.H)/cell);
-  for(let ring=0;ring<=maxRing;ring++){
-    for(let dy=-ring;dy<=ring;dy++)for(let dx=-ring;dx<=ring;dx++){
-      if(ring&&Math.abs(dx)!==ring&&Math.abs(dy)!==ring)continue;
-      const gx=cx+dx,gy=cy+dy;
-      if(gx<0||gx>=cols||gy<0||gy>=Math.ceil(map.H/cell))continue;
-      const key=gy*cols+gx;
-      for(let team=0;team<teams.length;team++){
-        if(team===u.team)continue;
-        const bucket=teams[team].get(key);if(!bucket)continue;
-        for(const o of bucket){
-          if(o.hp<=0||mult(T,o)<=0)continue;
-          let d=Math.hypot(o.x-u.x,o.y-u.y)-o.t.r;
-          if(T.prefAir&&!o.t.air)d+=80;
-          if(d<bs){bs=d;best=o;}
-        }
+  // فقط خانه‌هایی که واقعاً دشمن دارند بررسی می‌شوند و خانه‌های دورتر از بهترین هدف رد می‌شوند.
+  for(let team=0;team<teams.length;team++){
+    if(team===u.team)continue;
+    for(const [key,bucket] of teams[team]){
+      const left=(key%cols)*cell,top=((key/cols)|0)*cell;
+      const dx=u.x<left?left-u.x:u.x>left+cell?u.x-left-cell:0;
+      const dy=u.y<top?top-u.y:u.y>top+cell?u.y-top-cell:0;
+      const lim=bs+26;
+      if(lim<=0||dx*dx+dy*dy>=lim*lim)continue;
+      for(const o of bucket){
+        if(o.hp<=0||mult(T,o)<=0)continue;
+        const ox=o.x-u.x,oy=o.y-u.y;
+        let d=Math.sqrt(ox*ox+oy*oy)-o.t.r;
+        if(T.prefAir&&!o.t.air)d+=80;
+        if(d<bs){bs=d;best=o;}
       }
-    }
-    if(best){
-      const left=(cx-ring)*cell,right=(cx+ring+1)*cell;
-      const top=(cy-ring)*cell,bottom=(cy+ring+1)*cell;
-      const edge=Math.max(0,Math.min(u.x-left,right-u.x,u.y-top,bottom-u.y));
-      // شعاع بیشینهٔ واحدها حاشیهٔ اطمینان دارد؛ هیچ هدف نزدیک‌تری بیرون حلقه نمی‌ماند.
-      if(bs<=edge-24)break;
     }
   }
   return best;
@@ -1915,53 +1977,45 @@ function updateUnit(u,dt){
   }
   enforceDefendRadius(u);
 }
-function separate(list){
-  const cell=26, cols=Math.ceil(map.W/cell), rows=Math.ceil(map.H/cell);
-  const buckets=new Map(), shifts=new Map();
-  const key=(cx,cy)=>cy*cols+cx;
-  for(let i=0;i<list.length;i++){
-    const u=list[i];if(u.hp<=0)continue;
-    const cx=Math.min(cols-1,Math.max(0,u.x/cell|0));
-    const cy=Math.min(rows-1,Math.max(0,u.y/cell|0));
-    const k=key(cx,cy);
-    if(!buckets.has(k))buckets.set(k,[]);
-    buckets.get(k).push({u,i});
-    shifts.set(i,{x:0,y:0});
+let sepHead=null,sepNext=new Int32Array(0),sepX=new Float64Array(0),sepY=new Float64Array(0);
+function separate(list,strength=.25){
+  const cell=26, cols=Math.ceil(map.W/cell), rows=Math.ceil(map.H/cell), len=list.length;
+  if(!sepHead||sepHead.length!==cols*rows)sepHead=new Int32Array(cols*rows);
+  if(sepNext.length<len){const m=len+256;sepNext=new Int32Array(m);sepX=new Float64Array(m);sepY=new Float64Array(m);}
+  sepHead.fill(-1);
+  for(let i=len-1;i>=0;i--){
+    const u=list[i];sepX[i]=0;sepY[i]=0;if(u.hp<=0)continue;
+    const k=Math.min(rows-1,Math.max(0,u.y/cell|0))*cols+Math.min(cols-1,Math.max(0,u.x/cell|0));
+    sepNext[i]=sepHead[k];sepHead[k]=i;
   }
-  for(const [k,arr] of buckets){
-    const cx=k%cols,cy=(k/cols)|0;
-    for(const aRec of arr){
-      const a=aRec.u,sa=shifts.get(aRec.i);
-      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-        const nx=cx+dx,ny=cy+dy;
-        if(nx<0||ny<0||nx>=cols||ny>=rows)continue;
-        const near=buckets.get(key(nx,ny));if(!near)continue;
-        for(const bRec of near){
-          if(bRec.i<=aRec.i)continue;
-          const b=bRec.u;
-          if(!!a.t.air!==!!b.t.air)continue;
-          const ddx=b.x-a.x,ddy=b.y-a.y,min=a.t.r+b.t.r-1;
-          if(Math.abs(ddx)>=min||Math.abs(ddy)>=min)continue;
-          let d=Math.hypot(ddx,ddy);
-          if(d>=min)continue;
-          let ux,uy;
-          if(d<.01){
-            const angle=((aRec.i*37+bRec.i*17)%360)*Math.PI/180;
-            ux=Math.cos(angle);uy=Math.sin(angle);d=.01;
-          }else{ux=ddx/d;uy=ddy/d;}
-          const push=(min-d)*.25, sx=ux*push,sy=uy*push;
-          sa.x-=sx;sa.y-=sy;
-          const sb=shifts.get(bRec.i);sb.x+=sx;sb.y+=sy;
-        }
+  for(let i=0;i<len;i++){
+    const a=list[i];if(a.hp<=0)continue;
+    const cx=Math.min(cols-1,Math.max(0,a.x/cell|0)),cy=Math.min(rows-1,Math.max(0,a.y/cell|0));
+    const air=!!a.t.air;
+    for(let ny=Math.max(0,cy-1);ny<=Math.min(rows-1,cy+1);ny++)for(let nx=Math.max(0,cx-1);nx<=Math.min(cols-1,cx+1);nx++){
+      for(let j=sepHead[ny*cols+nx];j>=0;j=sepNext[j]){
+        if(j<=i)continue;
+        const b=list[j];
+        if(air!==!!b.t.air)continue;
+        const ddx=b.x-a.x,ddy=b.y-a.y,min=a.t.r+b.t.r-1;
+        if(ddx>=min||ddx<=-min||ddy>=min||ddy<=-min)continue;
+        let d=Math.sqrt(ddx*ddx+ddy*ddy);
+        if(d>=min)continue;
+        let ux,uy;
+        if(d<.01){const angle=((i*37+j*17)%360)*Math.PI/180;ux=Math.cos(angle);uy=Math.sin(angle);d=.01;}
+        else{ux=ddx/d;uy=ddy/d;}
+        const push=(min-d)*strength,sx=ux*push,sy=uy*push;
+        sepX[i]-=sx;sepY[i]-=sy;sepX[j]+=sx;sepY[j]+=sy;
       }
     }
   }
-  for(const [i,shift] of shifts){
-    const u=list[i];if(!u||u.hp<=0)continue;
-    const nx=u.x+shift.x,ny=u.y+shift.y;
+  for(let i=0;i<len;i++){
+    const u=list[i];if(u.hp<=0||(!sepX[i]&&!sepY[i]))continue;
+    const nx=u.x+sepX[i],ny=u.y+sepY[i];
     if(u.t.air||!isBlockedPt(nx,ny)){u.x=nx;u.y=ny;}
   }
-}const TOWER_COST=1000, TOWER_HP=16800;
+}
+const TOWER_COST=1000, TOWER_HP=16800;
 /* قلمروی که هر بازیکن می‌تواند در آن برج دفاعی بسازد. */
 function inTerritory(team,x,y){
   const own=Math.hypot(S.hq[team].x-x,S.hq[team].y-y);
@@ -2086,19 +2140,22 @@ function payday(){
   }
   sfx.coins();
 }
+let intrusionClock=0;
 function update(dt){
   S.time+=dt;sfx.update(S);
+  navBudget=NAV_BUDGET;
   if(!cfg.stanceUnlocked&&S.time>=15){
     cfg.stanceUnlocked=true;
     // وضعیت اولیه هر کامپیوتر حفظ می‌شود؛ تصمیم‌های بعدی طبق شخصیت و زمان‌بندی مستقل انجام می‌شوند.
     $('#btnAtk').disabled=false;$('#btnDef').disabled=false;
   }
-  weatherTimer+=dt;if(weatherTimer>=180){weatherTimer%=180;relocateWeather();rebuildTerrainCache();}
+  weatherTimer+=dt;if(weatherTimer>=180){weatherTimer%=180;relocateWeather();}
   S.nextInc-=dt;
   if(S.nextInc<=0){S.nextInc+=INCOME_EVERY;payday();}
   const teamCounts=rebuildUnitSpatial();
   updateCommitment(teamCounts);
-  updateIntrusions();
+  intrusionClock-=dt;
+  if(intrusionClock<=0){intrusionClock=.16;updateIntrusions();}
   for(let i=1;i<S.hq.length;i++){
     const h=S.hq[i];
     // وقتی جان خانه اصلی برای نخستین بار به کمتر از ۶۰٪ برسد، فقط یک بار کمک‌هزینه می‌گیرد.
@@ -2156,7 +2213,7 @@ function update(dt){
   updateTowers(dt);
   for(const u of U)if(u.hp>0)updateUnit(u,dt);
   updateWildlife(dt,S.time>=15);
-  separate(U);
+  separate(U,dt>.02?.4:.25);
   for(const h of S.hq){
     if(S.time<15||h.hp<=0)continue;
     h.cd-=dt;
@@ -2735,13 +2792,14 @@ function drawTower(c,t){
 function drawUnit(c,u,anim){
   const _d=c.save.length;try{drawUnitX(c,u,anim);}catch(e){try{c.restore();}catch(_){}if(!window._duErr){window._duErr=1;console.warn(e);}c.fillStyle=TEAM_COL[u.team];c.beginPath();c.arc(u.x,u.y,u.t.r,0,7);c.fill();}
 }
-function drawUnitX(c,u,anim){
+function drawUnitX(c,u,anim,bake){
   const T=u.t,col=TEAM_COL[u.team],dk='#0b100d';
   if(u._lx===undefined){u._lx=u.x;u._ly=u.y;u._ph=0;u._mv=0;}
   {const d=Math.hypot(u.x-u._lx,u.y-u._ly);u._lx=u.x;u._ly=u.y;if(d<40)u._ph+=d;u._mv+=((d>.05?1:0)-u._mv)*.2;}
   c.save();
-  const bob=T.air?Math.sin(anim*8+u.id)*1.8:Math.sin(anim*10+u.id)*.45;
-  if(T.air){
+  const bob=bake?0:T.air?Math.sin(anim*8+u.id)*1.8:Math.sin(anim*10+u.id)*.45;
+  if(bake){/* فقط بدنه؛ سایه و جان جداگانه و زنده رسم می‌شوند */}
+  else if(T.air){
     c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(u.x+4,u.y+9,T.r*.9,T.r*.55,0,0,7);c.fill();
     c.translate(u.x,u.y-5+bob);
   }else{
@@ -2954,6 +3012,66 @@ function drawUnitX(c,u,anim){
     c.fillStyle=f>.5?'#5fd08a':f>.25?'#e9c64a':'#ff6150';c.fillRect(x,y,w*f,3);
   }
 }
+/* ---- حافظه تصویر مهره‌ها: همان نقاشی اصلی یک بار ساخته و بارها استفاده می‌شود ---- */
+const SPRITE_FROM=90, UNIT_BOX=46, UNIT_CACHE_PIXELS=5e6;
+const unitSprites=new Map();
+let unitSpritePixels=0,unitBakeLeft=0,unitSpriteRes=1;
+function beginUnitSprites(){
+  unitBakeLeft=30;
+  const want=Math.min(3.2,Math.max(.5,view.scale*view.dpr));
+  unitSpriteRes=Math.pow(1.25,Math.ceil(Math.log(want)/Math.log(1.25)-1e-6));
+}
+function drawUnitCached(c,u,anim){
+  const T=u.t,id=T.id;
+  if(u._lx===undefined){u._lx=u.x;u._ly=u.y;u._ph=0;u._mv=0;}
+  {const d=Math.hypot(u.x-u._lx,u.y-u._ly);u._lx=u.x;u._ly=u.y;if(d<40)u._ph+=d;u._mv+=((d>.05?1:0)-u._mv)*.2;}
+  let rc=0;if(T.cd>0){const ag=T.cd-u.cd;if(ag>=0&&ag<.16)rc=1-ag/.16;}
+  if(u.flash>0)rc=Math.max(rc,Math.min(1,u.flash/.08));
+  const rl=rc<.1?0:rc<.4?1:rc<.7?2:3, flash=u.flash>0?1:0, moving=u._mv>.4?1:0;
+  let walk=0,spin=0,blink=0,P=0,w=0;
+  const walkRate={soldier:.55,flamer:.55,sniper:.55,rocket:.7,scout:.7,artillery:.6,tank:Math.PI*2*.8/3,aa:Math.PI*2*.8/3}[id];
+  if(walkRate&&moving){const per=Math.PI*2/walkRate;walk=Math.floor((u._ph%per)/per*8);}
+  let n=1;
+  if(id==='aa'){P=Math.PI/(rl?7:1);n=10;}
+  else if(id==='heli'){P=Math.PI/2/34;n=5;w=5;}
+  else if(id==='drone'){P=Math.PI*2/40;n=4;w=6;}
+  else if(id==='jet'){P=Math.PI*2/50;n=4;}
+  else if(id==='bomber'){P=Math.PI*2/45;n=4;w=5;}
+  if(n>1)spin=Math.floor((((anim+u.id*.013)%P)/P)*n);
+  if(w)blink=Math.sin(anim*w+u.id)>(id==='drone'?0:.2)?1:0;
+  const res=unitSpriteRes;
+  const key=id+'|'+u.team+'|'+TEAM_COL[u.team]+'|'+res.toFixed(2)+'|'+rl+flash+moving+'|'+walk+'|'+spin+'|'+blink;
+  let s=unitSprites.get(key);
+  if(!s){
+    if(unitBakeLeft<=0){drawUnit(c,u,anim);return;}
+    unitBakeLeft--;
+    s=document.createElement('canvas');s.width=s.height=Math.ceil(UNIT_BOX*2*res);
+    const g=s.getContext('2d');g.scale(res,res);g.translate(UNIT_BOX,UNIT_BOX);
+    let tm=0;
+    if(n>1){let base=0;if(w)base=Math.round((blink?Math.PI/2:Math.PI*1.5)/w/P)*P;tm=base+spin/n*P;}
+    const rcv=[0,.25,.55,.92][rl];
+    const ph=walkRate?walk/8*(Math.PI*2/walkRate):0;
+    const fake={id:0,t:T,team:u.team,x:0,y:0,face:0,hp:1,max:1,flash:flash?rcv*.08:0,cd:rl?T.cd-.16*(1-rcv):-1,_lx:0,_ly:0,_ph:ph,_mv:moving/.8};
+    drawUnitX(g,fake,tm,true);
+    unitSprites.set(key,s);unitSpritePixels+=s.width*s.height;
+    while(unitSpritePixels>UNIT_CACHE_PIXELS&&unitSprites.size>1){
+      const k=unitSprites.keys().next().value,o=unitSprites.get(k);unitSpritePixels-=o.width*o.height;unitSprites.delete(k);o.width=o.height=0;
+    }
+  }
+  const air=T.air,bob=air?Math.sin(anim*8+u.id)*1.8:Math.sin(anim*10+u.id)*.45;
+  c.fillStyle=air?'rgba(0,0,0,.2)':'rgba(0,0,0,.25)';c.beginPath();
+  if(air)c.ellipse(u.x+4,u.y+9,T.r*.9,T.r*.55,0,0,7);else c.ellipse(u.x+1,u.y+bob+2,T.r,T.r*.8,0,0,7);
+  c.fill();
+  const x=u.x,y=u.y+(air?-5+bob:bob),cs=Math.cos(u.face),sn=Math.sin(u.face),k=view.dpr*view.scale;
+  c.setTransform(k*cs,k*sn,-k*sn,k*cs,view.dpr*view.ox+k*(x+MAP_MARGIN),view.dpr*view.oy+k*(y+MAP_MARGIN));
+  c.drawImage(s,-UNIT_BOX,-UNIT_BOX,s.width/res,s.height/res);
+  c.setTransform(k,0,0,k,view.dpr*view.ox+k*MAP_MARGIN,view.dpr*view.oy+k*MAP_MARGIN);
+  if(u.hp<u.max){
+    const bw=T.r*2+4,bx=u.x-bw/2,by=u.y+(air?-5:0)-T.r-8,f=u.hp/u.max;
+    c.fillStyle='rgba(0,0,0,.65)';c.fillRect(bx,by,bw,3);
+    c.fillStyle=f>.5?'#5fd08a':f>.25?'#e9c64a':'#ff6150';c.fillRect(bx,by,bw*Math.max(0,f),3);
+  }
+}
 function drawUnitLite(c,u){
   const r=Math.max(4,u.t.r),col=TEAM_COL[u.team];
   c.save();
@@ -2973,26 +3091,32 @@ function drawUnitLite(c,u){
   c.restore();
 }
 const BOOM_PAL=[[255,170,60],[255,215,90],[255,95,55],[255,235,200],[210,130,255]];
+let scorchImg=null;
+function scorchSprite(){
+  if(scorchImg)return scorchImg;
+  const rx=64,ry=Math.round(64*.58/1.35);
+  scorchImg=document.createElement('canvas');scorchImg.width=rx*2;scorchImg.height=ry*2;
+  const c=scorchImg.getContext('2d');c.translate(rx,ry);
+  c.globalAlpha=.27;
+  const g=c.createRadialGradient(0,0,1,0,0,rx);
+  g.addColorStop(0,'rgba(12,13,12,.92)');g.addColorStop(.48,'rgba(28,27,24,.72)');
+  g.addColorStop(.78,'rgba(54,48,39,.34)');g.addColorStop(1,'rgba(70,56,42,0)');
+  c.fillStyle=g;c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.fill();
+  c.globalAlpha=.12;c.strokeStyle='#171715';c.lineWidth=rx*.052;
+  c.beginPath();c.ellipse(0,0,rx*.68,ry*.72,0,0,Math.PI*2);c.stroke();
+  return scorchImg;
+}
 function drawFx(c){
   // لکهٔ سوختگی روی زمین: پس از پایان دود باقی می‌ماند و در ثانیهٔ پانزدهم محو می‌شود.
   for(const s of S.scorch){
     const age=s.t, fade=age<12?1:Math.max(0,(15-age)/3);
     const pulse=.94+.06*Math.sin((s.seed||0)*20+age*2);
+    const rx=s.r*1.35*pulse, ry=s.r*.58*pulse;
     c.save();
     c.translate(s.x,s.y);
     c.rotate((s.seed||0)*Math.PI);
-    c.globalAlpha=.27*fade;
-    const rx=s.r*1.35*pulse, ry=s.r*.58*pulse;
-    const g=c.createRadialGradient(0,0,1,0,0,rx);
-    g.addColorStop(0,'rgba(12,13,12,.92)');
-    g.addColorStop(.48,'rgba(28,27,24,.72)');
-    g.addColorStop(.78,'rgba(54,48,39,.34)');
-    g.addColorStop(1,'rgba(70,56,42,0)');
-    c.fillStyle=g;
-    c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.fill();
-    c.globalAlpha=.12*fade;
-    c.strokeStyle='#171715';c.lineWidth=Math.max(1,s.r*.07);
-    c.beginPath();c.ellipse(0,0,rx*.68,ry*.72,0,0,Math.PI*2);c.stroke();
+    c.globalAlpha=fade;
+    c.drawImage(scorchSprite(),-rx,-ry,rx*2,ry*2);
     c.restore();
   }
 
@@ -3214,11 +3338,14 @@ function draw(){
   const visibleRight=(view.cw-view.ox)/view.scale-MAP_MARGIN+viewPad;
   const visibleTop=(-view.oy)/view.scale-MAP_MARGIN-viewPad;
   const visibleBottom=(view.ch-view.oy)/view.scale-MAP_MARGIN+viewPad;
-  let airLayer=false;
+  let airLayer=false,onScreen=0;
+  for(const u of ordered)if(u.x>=visibleLeft&&u.x<=visibleRight&&u.y>=visibleTop&&u.y<=visibleBottom)onScreen++;
+  const useSprites=onScreen>=SPRITE_FROM;
+  if(useSprites)beginUnitSprites();
   for(const u of ordered){
     if(u.x<visibleLeft||u.x>visibleRight||u.y<visibleTop||u.y>visibleBottom)continue;
     if(!airLayer&&u.t.air){drawFx(c);airLayer=true;}
-    drawUnit(c,u,anim);
+    if(useSprites)drawUnitCached(c,u,anim);else drawUnit(c,u,anim);
   }
   if(!airLayer)drawFx(c);
   if(renderQuality===0)drawBirds(c,anim);
@@ -3411,11 +3538,14 @@ function frame(ts){
   const dt=Math.min(.25,(ts-last)/1000||0);last=ts;
   if(S&&S.phase==='battle'&&!cfg.paused&&!S.over){
     // شبیه‌سازی با گام ثابت ۶۰ هرتز؛ افت فریم باعث کند شدن زمان بازی نمی‌شود.
-    simAccumulator=Math.min(.2,simAccumulator+dt*(cfg.speed||1));
+    // ارتش بزرگ: محاسبه با گام ۳۰ هرتز و حداکثر چند گام در هر فریم تا گوشی عقب نیفتد.
+    const heavy=S.units.length>=220, step=heavy?SIM_STEP*2:SIM_STEP;
+    const maxSteps=heavy?Math.ceil(3*(cfg.speed||1)):MAX_SIM_STEPS;
+    simAccumulator=Math.min(step*maxSteps,simAccumulator+dt*(cfg.speed||1));
     let steps=0;
-    while(simAccumulator>=SIM_STEP&&steps<MAX_SIM_STEPS&&S&&S.phase==='battle'&&!S.over){
-      update(SIM_STEP);
-      simAccumulator-=SIM_STEP;
+    while(simAccumulator>=step-1e-4&&steps<maxSteps&&S&&S.phase==='battle'&&!S.over){
+      update(step);
+      simAccumulator=Math.max(0,simAccumulator-step);
       steps++;
     }
   }else{
