@@ -2051,7 +2051,12 @@ function updateUnit(u,dt){
   }else if(u.team===0&&!defend&&S.flag){
     const zone=Math.max(340,map.H*.07);
     const unitToFlag=Math.hypot(u.x-S.flag.x,u.y-S.flag.y);
-    if(tg&& (Math.hypot(tg.x-S.flag.x,tg.y-S.flag.y)>zone || unitToFlag>zone*.8))tg=null;
+    if(tg){
+      if(unitToFlag>zone*.8){
+        // در مسیر پرچم، دشمنی که دیده می‌شود اول نابود می‌شود؛ بعد نیرو دوباره به سمت پرچم می‌رود.
+        if(distEdge(u,tg)>T.vision*1.3)tg=null;
+      }else if(Math.hypot(tg.x-S.flag.x,tg.y-S.flag.y)>zone)tg=null;
+    }
   }
   u.target=tg;
   if(!T.air&&!(tg&&distEdge(u,tg)<=T.range)){
