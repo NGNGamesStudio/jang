@@ -30,6 +30,9 @@ h1{font-family:var(--font-display);font-weight:400;font-size:1.5rem;margin:0;let
 .neon .nw{display:inline-block;background:linear-gradient(90deg,#ffe34d,#ff9a1f 35%,#ff3b30 65%,#3da0ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;padding:0 2px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
 .neon .nw2{background-image:linear-gradient(90deg,#ff9a1f,#ff3b30 45%,#3da0ff);-webkit-background-clip:text;background-clip:text}
 .neon .ttl-ic{display:inline-block;color:#ffe34d}
+.neon .war-score{display:inline-block;color:#ffe34d;font-weight:800;margin:0 3px 0 6px;padding:0 7px;border-radius:10px;background:rgba(255,227,77,.14);border:1px solid rgba(255,227,77,.45);font-size:.85em;line-height:1.3;vertical-align:middle}
+.neon .war-score.neg{color:#ff4d4d;background:rgba(255,77,77,.14);border-color:rgba(255,77,77,.55)}
+.reset-score{font:inherit;cursor:pointer}
 .meta{color:var(--muted);font-size:.72rem}
 .stage{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;background:#0a0f0c;border:1px solid var(--line);touch-action:none}
 .map-controls{position:absolute;z-index:4;inset-inline-end:8px;top:72px;display:flex;flex-direction:column;gap:5px;align-items:flex-end;pointer-events:none}
@@ -161,7 +164,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 <div class="app">
   <header class="top">
-    <h1 class="neon"><span class="ttl-ic">⚔</span> <span class="nw nw1">جنگ</span> <span class="nw nw2">منطقه‌ای</span></h1>
+    <h1 class="neon"><span class="ttl-ic">⚔</span><span class="war-score" id="warScore" title="ساختمان‌های نابودشده‌ی دشمن">۰</span> <span class="nw nw1">جنگ</span> <span class="nw nw2">منطقه‌ای</span></h1>
     <span class="meta" id="mapName" hidden style="display:none"></span>
     <span class="brand-mark" dir="ltr" style="direction:ltr;unicode-bidi:isolate"><span class="brand-red">NGN.</span><span class="brand-blue">GamesStudio</span></span>
   </header>
@@ -185,6 +188,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
     <section class="sheet" id="sheet" aria-label="شروع بازی">
       <div class="sheet-body" id="rows" hidden></div>
+      <div class="sheet-opts"><span>امتیاز ⚔</span><b id="warScoreMenu">۰</b><button class="cnt reset-score" id="btnResetScore" type="button">صفر کردن امتیاز</button></div>
       <div class="sheet-opts"><span>اندازه نقشه</span><button class="cnt" data-size="small" aria-pressed="false">کوچک</button><button class="cnt" data-size="medium" aria-pressed="true">متوسط</button><button class="cnt" data-size="large" aria-pressed="false">بزرگ</button></div>
       <div class="sheet-opts"><span>تعداد کامپیوتر</span><button class="cnt" data-cnt="1" aria-pressed="true">۱</button><button class="cnt" data-cnt="2" aria-pressed="false">۲</button><button class="cnt" data-cnt="3" aria-pressed="false">۳</button><button class="cnt" data-cnt="4" aria-pressed="false">۴</button><button class="cnt" data-cnt="5" aria-pressed="false">۵</button></div>
       <div class="player-color-row" id="homePickHelp" style="display:block;text-align:center;line-height:1.9">📍 برای انتخاب خانه اصلی خودت، یک نقطه از زمین باز نقشه را لمس کن؛\nبقیه خانه‌ها متعلق به\nکامپیوترها خواهند بود.</div>
@@ -268,7 +272,7 @@ const TYPES=[
   {id:'drone',    name:'پهپاد',       desc:'ارزان و سریع',                              cost:60, hp:40, dmg:10,cd:1,  range:50, speed:88,vision:340,r:5.5,vsAir:1, fx:'bullet',air:true},
   {id:'heli',     name:'بالگرد',      desc:'جنگی؛ زمین و هوا',                          cost:180,hp:240,dmg:12,cd:.35,range:90, speed:68,vision:340,r:10, vsAir:.9,fx:'bullet',air:true},
   {id:'jet',      name:'جنگنده',      desc:'سریع و برتر در نبرد هوایی',                 cost:220,hp:170,dmg:26,cd:.55,range:115,speed:140,vision:460,r:8, vsAir:1.6,fx:'aa',air:true,prefAir:true},
-  {id:'bomber',   name:'بمب‌افکن',    desc:'بمباران منطقه‌ای زمین؛ به هوا نمی‌زند',     cost:240,hp:220,dmg:75,cd:3.4,range:22, speed:95,vision:340,r:11, vsAir:0, fx:'bomb',air:true,splash:36},
+  {id:'bomber',   name:'بمب‌افکن',    desc:'بمباران منطقه‌ای زمین؛ به هوا نمی‌زند',     cost:240,hp:440,dmg:75,cd:3.4,range:22, speed:95,vision:340,r:11, vsAir:0, fx:'bomb',air:true,splash:36},
 ];
 const TBY=Object.fromEntries(TYPES.map(t=>[t.id,t]));
 const MINCOST=Math.min(...TYPES.map(t=>t.cost));
@@ -1578,12 +1582,47 @@ function drawBirds(c,anim){
   }
 }
 /* ---------- game flow ---------- */
+/* ---------- امتیاز جنگ: ساختمان‌های نابودشده‌ی دشمن (ذخیره دائمی) ---------- */
+var warScore=null;
+const WAR_KEY='jangMantaqei.warScore';
+function getWarScore(){
+  if(warScore===null){
+    let v=0;
+    try{v=parseInt(localStorage.getItem(WAR_KEY),10)||0;}catch(e){}
+    warScore=v|0;
+  }
+  return warScore;
+}
+function setWarScore(v){
+  warScore=v|0;
+  try{localStorage.setItem(WAR_KEY,String(warScore));}catch(e){}
+  showWarScore();
+}
+function showWarScore(){
+  const t=fa(getWarScore());
+  const a=document.getElementById('warScore'),b=document.getElementById('warScoreMenu');
+  const neg=getWarScore()<0;
+  if(a){a.textContent=t;a.classList.toggle('neg',neg);}if(b){b.textContent=t;b.style.color=neg?'#ff4d4d':'';}
+}
+/* به ازای هر ۳ شمشیر، تا ۵۰٪ درآمد اضافه برای کامپیوترها؛ در هر نوبت درآمد، برای هر کامپیوتر مقدار آن تصادفی (۰ تا سقف) است */
+function aiIncomeBonusMax(){return Math.max(0,Math.floor(getWarScore()/3))*.5;}
+function aiStartMoney(){return START_MONEY;}
+(function(){
+  const btn=document.getElementById('btnResetScore');
+  if(!btn)return;
+  let armed=false,timer=0;
+  btn.addEventListener('click',()=>{
+    if(!armed){armed=true;btn.textContent='دوباره بزن تا تأیید شود';clearTimeout(timer);timer=setTimeout(()=>{armed=false;btn.textContent='صفر کردن امتیاز';},3000);return;}
+    armed=false;clearTimeout(timer);btn.textContent='صفر کردن امتیاز';setWarScore(0);
+  });
+  showWarScore();
+})();
 function rollCommit(){return COMMIT_MIN+Math.floor(Math.random()*(COMMIT_MAX-COMMIT_MIN+1));}
 function blankState(phase){
   const n=map.homes.length;
   return {phase,units:[],hq:makeHQs(),flag:null,towers:[],fx:[],smoke:[],mk:[],scorch:[],time:0,over:false,
     stats:{lost:0,killed:0,built:0},sawEmpty:false,eBuilt:false,
-    money:START_MONEY,eMoney:Array(n).fill(START_MONEY),aiAt:Array(n).fill(null),
+    money:START_MONEY,eMoney:Array.from({length:n},()=>aiStartMoney()),aiAt:Array(n).fill(null),
     aiStance:Array(n).fill('defend'),aiStanceChangedAt:Array(n).fill(0),
     aiPersonality:Array.from({length:n},(_,i)=>{const a=AI_PERSONALITIES[i===0?5:Math.floor(Math.random()*AI_PERSONALITIES.length)];return {...a,weights:{...a.weights}};}),
     aiStrategy:Array.from({length:n},()=>Math.floor(Math.random()*AI_STRATEGIES.length)),
@@ -1665,6 +1704,7 @@ function backToSetup(newMapToo){
   updateHUD();
 }
 function finish(win){
+  if(!win&&!S.over)setWarScore(getWarScore()-1);
   S.over=true; S.phase='over';
   sfx.ambience(false);if(win)sfx.win();else sfx.lose();
   setTimeout(()=>{
@@ -1866,7 +1906,7 @@ function fire(a,tg,dmg,kind,splash){
 function rewardHQ(h,team){
   if(h.rewardTo!=null||team===h.team)return;
   h.rewardTo=team;
-  if(team===0)S.money+=HQ_REWARD; else S.eMoney[team]+=HQ_REWARD;
+  if(team===0){S.money+=HQ_REWARD;setWarScore(getWarScore()+1);} else S.eMoney[team]+=HQ_REWARD;
   S.pops.push({x:h.x,y:h.y-h.r-18,t:0,max:3.5,col:TEAM_COL[team],text:'+'+fa(HQ_REWARD)});
   sfx.coins();
 }
@@ -1979,14 +2019,14 @@ function updateUnit(u,dt){
     return;
   }
   const defend=(u.team===0?cfg.stance:(S.aiStance[u.team]||'defend'))==='defend';
-  let tg=u.target;
+  let tg=u.target,scanned=false;
   if(tg&&tg.hp<=0)tg=null;
   if(tg&&defend&&distEdge(u,tg)>T.vision*2.2)tg=null;
   // در دفاع، دشمنان نزدیک‌تر به خانه با فاصله زمانی کوتاه‌تری شناسایی می‌شوند.
   if((!tg&&u.rt<=0)||(tg&&u.rt<=0&&distEdge(u,tg)>T.range)){
     const armyLoad=S.units.length;
     const scanDelay=armyLoad>=400?.38:armyLoad>=280?.32:armyLoad>=180?.25:(defend?.16:.28);
-    u.rt=scanDelay*(.82+Math.random()*.36);
+    u.rt=scanDelay*(.82+Math.random()*.36);scanned=true;
     const n=findTarget(u);
     if(n&&(!defend||distEdge(u,n)<=Math.max(T.vision*2.2,T.range*3.2)))tg=n;
   }
@@ -2005,7 +2045,10 @@ function updateUnit(u,dt){
   }
   // وقتی پرچم فعال است، نیروهای بازیکن در حالت حمله فقط از محدودهٔ اطراف آن دفاع می‌کنند.
   // دشمنان دورتر تعقیب نمی‌شوند تا اولویت با حفظ موضع کنار پرچم بماند.
-  if(u.team===0&&!defend&&S.flag){
+  if(u.team===0&&!defend&&S.flag&&u.fightFlag){
+    // نیرویی که هنگام انتخاب پرچم درگیر بوده، درگیری را تمام می‌کند و بعد به سمت پرچم می‌رود.
+    if(!tg&&scanned)u.fightFlag=false;
+  }else if(u.team===0&&!defend&&S.flag){
     const zone=Math.max(340,map.H*.07);
     const unitToFlag=Math.hypot(u.x-S.flag.x,u.y-S.flag.y);
     if(tg&& (Math.hypot(tg.x-S.flag.x,tg.y-S.flag.y)>zone || unitToFlag>zone*.8))tg=null;
@@ -2219,7 +2262,7 @@ function payday(){
   S.money+=humanIncome;
   for(let i=1;i<S.hq.length;i++){
     // درآمد هر کامپیوتر در هر نوبت به‌صورت مستقل تا ۵۰٪ نوسان دارد.
-    const aiIncome=INCOME*(0.5+Math.random());
+    const aiIncome=INCOME*(0.5+Math.random())*(1+aiIncomeBonusMax()*Math.random());
     S.eMoney[i]+=aiIncome;
     if(S.hq[i].hp>0)S.aiAt[i]=Math.max(S.aiAt[i]||0,S.time+2);
   }
@@ -3976,7 +4019,7 @@ stage.addEventListener('click',e=>{
   if(S&&S.phase==='battle'&&flagMode){
     const r=stage.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
     const x=clamp((sx-view.ox)/view.scale-MAP_MARGIN,12,map.W-12),y=clamp((sy-view.oy)/view.scale-MAP_MARGIN,12,map.H-12);
-    S.flag={x,y,team:0};for(const u of S.units)if(u.team===0){u.order=null;u.pause=0;}flagMode=false;$('#btnFlag').classList.remove('flag-placing');sfx.click();return;
+    S.flag={x,y,team:0};for(const u of S.units)if(u.team===0){u.order=null;u.pause=0;u.fightFlag=!!(u.target&&u.target.hp>0);}flagMode=false;$('#btnFlag').classList.remove('flag-placing');sfx.click();return;
   }
   if(S&&S.phase==='setup'&&e.target===cv)choosePlayerHome(e.clientX,e.clientY);
 });
@@ -3994,7 +4037,7 @@ $('#menuFinish').addEventListener('click',()=>{sfx.click();closeMenu();cfg.pause
 $('#menuHome').addEventListener('click',()=>{sfx.click();$('#menuOv').hidden=true;cfg.paused=false;backToSetup(false);});
 
 $('#btnSound').addEventListener('click',e=>{sfx.unlock();const on=sfx.toggle();e.currentTarget.textContent=on?'🔊':'🔇';});
-$('#btnFlag').addEventListener('click',()=>{if(!S||S.phase!=='battle'||S.over)return;sfx.unlock();sfx.click();if(flagMode||S.flag){flagMode=false;S.flag=null;for(const u of S.units)if(u.team===0){if(u.order&&u.order.flag)u.order=null;u.pause=0;}$('#btnFlag').classList.remove('flag-placing');}else{flagMode=true;$('#btnFlag').classList.add('flag-placing');showTip('محل پرچم را روی نقشه لمس کن',2200);}});
+$('#btnFlag').addEventListener('click',()=>{if(!S||S.phase!=='battle'||S.over)return;sfx.unlock();sfx.click();if(flagMode||S.flag){flagMode=false;S.flag=null;for(const u of S.units)if(u.team===0){if(u.order&&u.order.flag)u.order=null;u.pause=0;u.fightFlag=false;}$('#btnFlag').classList.remove('flag-placing');}else{flagMode=true;$('#btnFlag').classList.add('flag-placing');showTip('محل پرچم را روی نقشه لمس کن',2200);}});
 function setStance(s,announce){
   if(!cfg.stanceUnlocked)return;
   cfg.stance=s;sfx.unlock();sfx.stance(s);
