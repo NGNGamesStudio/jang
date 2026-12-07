@@ -2025,8 +2025,11 @@ function addExplosion(x,y,max,r,delay){
   if(delay>0){(S.later||(S.later=[])).push({x,y,max,r,t:delay});return;}
   if(!S.parts)S.parts=[];
   const q=typeof renderQuality==='number'?renderQuality:0;
-  const load=Math.max(.12,1-S.parts.length/1000); // وقتی انفجارهای زیادی هست، ذره‌ها کمتر می‌شوند
-  const K=(q>=2?.45:q===1?.7:1)*load;
+  // ارتش بزرگ = انفجار زیاد؛ بودجهٔ ذره‌ها (به‌خصوص دودِ ماندگار که پرهزینه‌ترین است) با تعداد مهره‌ها کم می‌شود.
+  const army=S.units?S.units.length:0, big=army>=150, armyK=army>=380?.5:army>=250?.65:big?.8:1;
+  const load=Math.max(.12,1-S.parts.length/(big?650:1000)); // وقتی انفجارهای زیادی هست، ذره‌ها کمتر می‌شوند
+  const K=(q>=2?.45:q===1?.7:1)*load*armyK;
+  const smokeLife=army>=250?.55:big?.75:1;
   const cnt=n=>Math.max(1,Math.round(n*K));
   const R=Math.max(12,r)*.98, rs=Math.sqrt(R/60), TAU=Math.PI*2;
   // فلش + حلقهٔ شوک + نور زمین (کوتاه و پرنور)
@@ -2067,7 +2070,7 @@ function addExplosion(x,y,max,r,delay){
     const a=Math.random()*TAU, d=Math.random()*R*.4, sp=R*(.25+Math.random()*.9);
     P.push({k:'sm',x:x+Math.cos(a)*d,y:y+Math.sin(a)*d*.7,z:R*.15+Math.random()*R*.25,
       vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.62,vz:R*(.35+Math.random()*.7),
-      t:-(.12+Math.random()*.7),life:11+Math.random()*9,size:R*(.4+Math.random()*.38),grow:.55+Math.random()*.45,
+      t:-(.12+Math.random()*.7),life:(11+Math.random()*9)*smokeLife,size:R*(.4+Math.random()*.38),grow:.55+Math.random()*.45,
       rise:5+Math.random()*7,wx:WIND.x*(.7+Math.random()*.7),wy:WIND.y,ph:Math.random()*TAU,sw:.35+Math.random()*.5,amp:3+Math.random()*7,
       rot:Math.random()*TAU,vr:(Math.random()-.5)*.28,v:Math.floor(Math.random()*4),peak:.5+Math.random()*.2});
   }
@@ -2080,7 +2083,8 @@ function addExplosion(x,y,max,r,delay){
   S.scorch.push({x,y,r:clamp(r*.58,9,42),t:0,seed:Math.random()});
   if(S.scorch.length>70)S.scorch.splice(0,S.scorch.length-70);
   if(S.fx.length>200)S.fx.splice(0,S.fx.length-200);
-  if(P.length>1500)P.splice(0,P.length-1500);
+  const pCap=army>=250?700:big?900:1500;
+  if(P.length>pCap)P.splice(0,P.length-pCap);
 }
 function updateParts(dt){
   if(S.later&&S.later.length){
@@ -2122,10 +2126,12 @@ function drawParts(c){
   const P=S.parts;if(!P||!P.length)return;
   const sp=fxSprites();
   const q=typeof renderQuality==='number'?renderQuality:0;
+  // ذره‌های بیرون از دید دوربین رسم نمی‌شوند.
+  const vPad=140,vl=(-view.ox)/view.scale-MAP_MARGIN-vPad,vr=(view.cw-view.ox)/view.scale-MAP_MARGIN+vPad,vt=(-view.oy)/view.scale-MAP_MARGIN-vPad-60,vb=(view.ch-view.oy)/view.scale-MAP_MARGIN+vPad;
   c.save();
   // ۱) سایهٔ تکه‌ها و گرد و خاک روی زمین
   for(const p of P){
-    if(p.t<0)continue;
+    if(p.t<0||p.x<vl||p.x>vr||p.y<vt||p.y>vb)continue;
     if(p.k==='d'){
       const a=Math.max(0,1-p.z/160)*.35*(p.landed?Math.min(1,(p.life-p.t)/.8):1);
       if(a<.02)continue;
@@ -2138,7 +2144,7 @@ function drawParts(c){
   }
   // ۲) دود (زیر آتش؛ از تیره به روشن، با محو شدن آهسته)
   for(const p of P){
-    if(p.k!=='sm'||p.t<0)continue;
+    if(p.k!=='sm'||p.t<0||p.x<vl||p.x>vr||p.y-p.z<vt||p.y-p.z>vb)continue;
     const u=p.t/p.life;
     const grow=1-Math.exp(-p.t*.9);
     const sz=p.size*(p.tiny?(1+p.t*p.grow):(.55+p.grow*grow*1.5+u*.35));
@@ -2154,7 +2160,7 @@ function drawParts(c){
   }
   // ۳) تکه‌های ریز پرتابی
   for(const p of P){
-    if(p.k!=='d'||p.t<0)continue;
+    if(p.k!=='d'||p.t<0||p.x<vl||p.x>vr||p.y-p.z<vt||p.y-p.z>vb)continue;
     const fade=p.landed?Math.min(1,(p.life-p.t)/.7):1;
     c.globalAlpha=fade;
     c.save();c.translate(p.x,p.y-p.z);c.rotate(p.rot);
@@ -2166,7 +2172,7 @@ function drawParts(c){
   // ۴) آتش (روشن‌کننده)
   c.globalCompositeOperation='lighter';
   for(const p of P){
-    if(p.k!=='f'||p.t<0)continue;
+    if(p.k!=='f'||p.t<0||p.x<vl||p.x>vr||p.y-p.z<vt||p.y-p.z>vb)continue;
     const u=p.t/p.life,sz=p.size*(1+p.grow*(1-Math.pow(1-u,2))*.9)*(1-u*.25);
     const a=Math.pow(1-u,1.1)*_sstep(0,.08,u)*.95;
     const st=u*2,i=Math.min(1,st|0),fr=st-i;
@@ -2179,7 +2185,7 @@ function drawParts(c){
   // ۵) جرقه‌ها (رگه‌های نورانی)
   c.lineCap='round';
   for(const p of P){
-    if(p.k!=='sp'||p.t<0)continue;
+    if(p.k!=='sp'||p.t<0||p.x<vl||p.x>vr||p.y-p.z<vt||p.y-p.z>vb)continue;
     const u=p.t/p.life,a=Math.pow(1-u,.8);
     const tx=p.x-p.vx*.035,ty=(p.y-p.z)-(p.vy*.035-p.vz*.035);
     c.globalAlpha=a;
@@ -2188,7 +2194,7 @@ function drawParts(c){
   }
   // ۶) اخگرهای معلق
   for(const p of P){
-    if(p.k!=='em'||p.t<0)continue;
+    if(p.k!=='em'||p.t<0||p.x<vl||p.x>vr||p.y-p.z<vt||p.y-p.z>vb)continue;
     const u=p.t/p.life,fl=.6+.4*Math.sin(p.t*22+p.ph);
     c.globalAlpha=Math.pow(1-u,1.2)*fl;c.fillStyle=u<.4?'#ffd27a':'#ff7a24';
     c.beginPath();c.arc(p.x,p.y-p.z,1.1+(1-u)*.9,0,6.283);c.fill();
@@ -3089,9 +3095,10 @@ function drawSwayTrees(c,now){
   c.restore();
 }
 function rebuildTerrainCache(){
-  terrainTiles.clear();
+  terrainTiles.clear();terrainVer++;terrainLayerKey=null;
   if(map){map.swayMask=null;map.swayList=null;map.swayOn=false;map.swayT=-99;map.wdata=null;map.rockMist=null;}
 }
+let terrainVer=0, terrainLayer=null, terrainLayerCtx=null, terrainLayerKey=null;
 function drawVisibleTerrain(c){
   if(!map)return;
   if(!map.swayMask)buildSway();
@@ -3101,20 +3108,43 @@ function drawVisibleTerrain(c){
   const bottom=clamp(((view.ch-view.oy)/view.scale)-MAP_MARGIN,0,map.H);
   const tx0=Math.floor(left/TERRAIN_TILE),ty0=Math.floor(top/TERRAIN_TILE);
   const tx1=Math.floor(Math.max(left,right-1)/TERRAIN_TILE),ty1=Math.floor(Math.max(top,bottom-1)/TERRAIN_TILE);
+  // وقتی نقشه کوچک‌نمایی شده، کاشی نیم‌رزولوشن کافی است؛ هزینهٔ رسم و حافظه تا ۴ برابر کمتر می‌شود.
+  const res=(view.scale*view.dpr)<=.5?.5:1, tsz=Math.round(TERRAIN_TILE*res);
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){
-    const key=tx+','+ty, x=tx*TERRAIN_TILE,y=ty*TERRAIN_TILE;
+    const key=tx+','+ty+','+res, x=tx*TERRAIN_TILE,y=ty*TERRAIN_TILE;
     let tile=terrainTiles.get(key);
     if(!tile){
-      tile=document.createElement('canvas');tile.width=TERRAIN_TILE;tile.height=TERRAIN_TILE;
+      tile=document.createElement('canvas');tile.width=tsz;tile.height=tsz;
       const tc=tile.getContext('2d',{alpha:false});
-      tc.save();tc.translate(-x,-y);
+      tc.save();tc.scale(res,res);tc.translate(-x,-y);
       // حاشیهٔ اضافه: درخت و کوهی که از کاشی همسایه روی این کاشی افتاده هم کشیده می‌شود و دیگر در مرز کاشی‌ها بریده نمی‌شود.
       drawTerrain(tc,{x0:Math.max(0,x-TERRAIN_PAD),y0:Math.max(0,y-TERRAIN_PAD),x1:Math.min(map.W,x+TERRAIN_TILE+TERRAIN_PAD),y1:Math.min(map.H,y+TERRAIN_TILE+TERRAIN_PAD)});
       tc.restore();terrainTiles.set(key,tile);
       if(terrainTiles.size>100)terrainTiles.delete(terrainTiles.keys().next().value);
     }
-    c.drawImage(tile,0,0,TERRAIN_TILE,TERRAIN_TILE,x,y,TERRAIN_TILE+1.5,TERRAIN_TILE+1.5);
+    c.drawImage(tile,0,0,tsz,tsz,x,y,TERRAIN_TILE+1.5,TERRAIN_TILE+1.5);
   }
+}
+/* زمین ثابت است؛ تا وقتی دوربین تکان نخورده، کل زمین فقط با یک کپی تک‌مرحله‌ای روی بوم می‌آید
+   (به‌جای کوچک‌کردن و رسم ~۲۰ کاشی بزرگ در هر فریم). با زوم/جابه‌جایی فقط همان یک فریم دوباره ساخته می‌شود. */
+function blitTerrainLayer(c){
+  const w=cv.width,h=cv.height,k=terrainLayerKey;
+  const same=k&&terrainLayer&&k.ver===terrainVer&&k.ox===view.ox&&k.oy===view.oy&&k.sc===view.scale&&k.dpr===view.dpr&&k.w===w&&k.h===h;
+  if(!same){
+    if(!terrainLayer){terrainLayer=document.createElement('canvas');}
+    if(terrainLayer.width!==w||terrainLayer.height!==h){terrainLayer.width=w;terrainLayer.height=h;terrainLayerCtx=null;}
+    if(!terrainLayerCtx)terrainLayerCtx=terrainLayer.getContext('2d',{alpha:false});
+    const g=terrainLayerCtx;
+    g.setTransform(view.dpr*view.scale,0,0,view.dpr*view.scale,view.dpr*view.ox,view.dpr*view.oy);
+    g.fillStyle='#020403';g.fillRect(0,0,cameraW(),cameraH());
+    g.save();g.translate(MAP_MARGIN,MAP_MARGIN);
+    drawVisibleTerrain(g);
+    g.restore();
+    terrainLayerKey={ver:terrainVer,ox:view.ox,oy:view.oy,sc:view.scale,dpr:view.dpr,w,h};
+  }
+  c.setTransform(1,0,0,1,0,0);
+  c.drawImage(terrainLayer,0,0);
+  c.setTransform(view.dpr*view.scale,0,0,view.dpr*view.scale,view.dpr*view.ox,view.dpr*view.oy);
 }
 /* مه و ابر نرم که آهسته روی کوه‌ها می‌لغزد */
 function drawMountainFx(c,now){
@@ -4178,10 +4208,9 @@ function draw(){
   c.clearRect(0,0,view.cw,view.ch);
   if(!map||!S)return;
   c.setTransform(view.dpr*view.scale,0,0,view.dpr*view.scale,view.dpr*view.ox,view.dpr*view.oy);
-  c.fillStyle='#020403';c.fillRect(0,0,cameraW(),cameraH());
+  blitTerrainLayer(c);
   c.save();c.translate(MAP_MARGIN,MAP_MARGIN);
   const nowSec=performance.now()/1000;
-  drawVisibleTerrain(c);
   // انیمیشن آب همیشه روشن است؛ فقط تراکم جزئیات آن با افت عملکرد کاهش می‌یابد.
   drawWaterFx(c,nowSec);
   drawSwayTrees(c,nowSec);
