@@ -794,10 +794,16 @@ function stepToward(u,gx,gy,dt){
   const dist=Math.hypot(gx-u.x,gy-u.y);
   if(dist<3)return true;
   let tx=gx,ty=gy;
-  const goalChanged=!Number.isFinite(u._navGoalX)||Math.hypot(gx-u._navGoalX,gy-u._navGoalY)>CELL*1.5;
+  let goalChanged=!Number.isFinite(u._navGoalX)||Math.hypot(gx-u._navGoalX,gy-u._navGoalY)>CELL*1.5;
   const waypointReached=Number.isFinite(u._navPointX)&&Math.hypot(u._navPointX-u.x,u._navPointY-u.y)<CELL*.65;
   u._navRefresh=(u._navRefresh||0)-dt;
-  if(goalChanged||u._navRefresh<=0||waypointReached||!Number.isFinite(u._navPointX)){
+  let need=goalChanged||u._navRefresh<=0||waypointReached||!Number.isFinite(u._navPointX);
+  if(need&&pathBudget<=0){
+    if(!Number.isFinite(u._navPointX)||waypointReached)return false;
+    need=false;
+  }
+  if(need){
+    pathBudget--;
     u._navGoalX=gx;u._navGoalY=gy;u._navRefresh=S.units.length>=250?.34+Math.random()*.16:.22;
     if(!lineClear(u.x,u.y,gx,gy)){
       let gc=cellOf(gx,gy);
@@ -2052,14 +2058,13 @@ function findTarget(u){
   const {cell,cols,teams}=index;
   // فقط سلول‌های واقعاً داخل شعاع بهترین هدف بررسی می‌شوند؛ به‌جای پیمایش همهٔ سلول‌های اشغال‌شده.
   if(!best)return null;
-  const lim=Math.max(0,bs+26),rows=Math.ceil(map.H/cell);
-  const minX=Math.max(0,Math.floor((u.x-lim)/cell)),maxX=Math.min(cols-1,Math.floor((u.x+lim)/cell));
-  const minY=Math.max(0,Math.floor((u.y-lim)/cell)),maxY=Math.min(rows-1,Math.floor((u.y+lim)/cell));
   for(let team=0;team<teams.length;team++){
     if(team===u.team)continue;
-    const grid=teams[team];
-    for(let cy=minY;cy<=maxY;cy++)for(let cx=minX;cx<=maxX;cx++){
-      const bucket=grid.get(cy*cols+cx);if(!bucket)continue;
+    for(const [key,bucket] of teams[team]){
+      const x0=(key%cols)*cell,y0=((key/cols)|0)*cell;
+      const gx=u.x<x0?x0-u.x:u.x>x0+cell?u.x-x0-cell:0,gy=u.y<y0?y0-u.y:u.y>y0+cell?u.y-y0-cell:0;
+      const lim=Math.max(0,bs+26);
+      if(gx*gx+gy*gy>lim*lim)continue;
       for(const o of bucket){
         if(o.hp<=0||mult(T,o)<=0)continue;
         const ox=o.x-u.x,oy=o.y-u.y;
@@ -2124,7 +2129,11 @@ function shotBurstCount(kind,uid){
 }
 function spawnTracers(a,tg,kind,mx,my){
   const uid=a.t&&a.t.id;
-  const n=shotBurstCount(kind,uid);
+  const army=S.units.length,big=army>=300;
+  if((S.trN||0)>=(big?180:320))return;
+  if(view.scale){const on=(x,y)=>{const sx=(x+MAP_MARGIN)*view.scale+view.ox,sy=(y+MAP_MARGIN)*view.scale+view.oy;return sx>-60&&sy>-60&&sx<view.cw+60&&sy<view.ch+60;};if(!on(mx,my)&&!on(tg.x,tg.y))return;}
+  const n=big?1:shotBurstCount(kind,uid);
+  S.trN=(S.trN||0)+n;
   const ang=Math.atan2(tg.y-my,tg.x-mx), nx=-Math.sin(ang), ny=Math.cos(ang);
   const dist=Math.hypot(tg.x-mx,tg.y-my);
   const long=kind==='sniper'||kind==='art';
@@ -2298,7 +2307,7 @@ function addExplosion(x,y,max,r,delay,type){
   S.scorch.push({x,y,r:clamp(r*.58,9,42),t:0,seed:Math.random()});
   if(S.scorch.length>70)S.scorch.splice(0,S.scorch.length-70);
   if(S.fx.length>200)S.fx.splice(0,S.fx.length-200);
-  const pCap=army>=250?700:big?900:1500;
+  const pCap=army>=400?350:army>=250?550:big?900:1500;
   if(P.length>pCap)P.splice(0,P.length-pCap);
 }
 const BOOM_SLOW=.5;
@@ -2427,10 +2436,10 @@ function fire(a,tg,dmg,kind,splash){
   if(kind!=='bomb')spawnTracers(a,tg,kind,mx,my);
   if(splash){
     addExplosion(tg.x,tg.y,.8,splash*1.1,kind==='art'?.3:.05);
-    for(const o of S.units){
-      if(o===tg||o.team===a.team||o.hp<=0||o.t.air)continue;
+    forEachUnitNear(tg.x,tg.y,splash+60,o=>{
+      if(o===tg||o.team===a.team||o.t.air)return;
       if(Math.hypot(o.x-tg.x,o.y-tg.y)<splash+o.t.r){o.hp-=dmg*.6;if(o.hp<=0)die(o,a);}
-    }
+    });
     for(const o of S.animals){
       if(o===tg||o.dead)continue;
       if(Math.hypot(o.x-tg.x,o.y-tg.y)<splash+o.r){o.hp-=dmg*.6;if(o.hp<=0)die(o,a);else provoke(o,a);}
@@ -2512,7 +2521,7 @@ function guardPoint(team=0,u){
   // مقصد گشت‌زنی نزدیک‌تر به خانه انتخاب می‌شود تا بازگشت نیروها معطل نماند.
   const minR=Math.min(maxR*.28,home.r+12), preferredR=Math.max(minR+8,maxR*.68);
   let best=null,bestScore=Infinity;
-  for(let i=0;i<72;i++){
+  for(let i=0;i<20;i++){
     const a=Math.random()*Math.PI*2;
     const r=minR+Math.random()*(maxR-minR);
     const x=clamp(home.x+Math.cos(a)*r,35,map.W-35);
@@ -2962,9 +2971,9 @@ function payday(){
   }
   sfx.coins();
 }
-let intrusionClock=0;
+let intrusionClock=0,pathBudget=80;
 function update(dt){
-  S.time+=dt;sfx.update(S);
+  S.time+=dt;sfx.update(S);pathBudget=80;
   navBudget=S.units.length>=400?28000:S.units.length>=250?36000:NAV_BUDGET;
   if(!cfg.stanceUnlocked&&S.time>=15){
     cfg.stanceUnlocked=true;
@@ -3055,6 +3064,7 @@ function update(dt){
   updateParts(dt);
   for(const f of S.fx)if(f.k==='crash'&&f.t>=f.max&&!f.done){f.done=true;addExplosion(f.x2,f.y2,.75,54);}
   S.fx=S.fx.filter(f=>f.t<f.max);
+  {let k=0;for(const f of S.fx)if(f.k==='tr')k++;S.trN=k;}
   for(const p of S.pops)p.t+=dt;
   S.pops=S.pops.filter(p=>p.t<p.max);
   for(const m of S.mk)m.t+=dt;
@@ -4393,7 +4403,7 @@ function drawUnitCached(c,u,anim){
   const air=T.air,bob=air?Math.sin(anim*8+u.id)*1.8:Math.sin(anim*10+u.id)*.45;
   c.fillStyle=air?'rgba(0,0,0,.2)':'rgba(0,0,0,.25)';c.beginPath();
   if(air)c.ellipse(u.x+4,u.y+9,T.r*.9,T.r*.55,0,0,7);else c.ellipse(u.x+1,u.y+bob+2,T.r,T.r*.8,0,0,7);
-  c.fill();
+  if(S.units.length<500)c.fill();
   const x=u.x,y=u.y+(air?-5+bob:bob),cs=Math.cos(u.face),sn=Math.sin(u.face),k=view.dpr*view.scale;
   c.setTransform(k*cs,k*sn,-k*sn,k*cs,view.dpr*view.ox+k*(x+MAP_MARGIN),view.dpr*view.oy+k*(y+MAP_MARGIN));
   c.drawImage(s,-UNIT_BOX,-UNIT_BOX,s.width/res,s.height/res);
@@ -4550,6 +4560,10 @@ function drawFx(c){
       const col=f.col||'#fff1b8', kind=f.kind, w=f.w||1;
       const hp=Math.min(1,p*1.6), tp=Math.min(1,Math.max(0,p*1.6-(kind==='sniper'?.5:.35)));
       const a=p<.7?1:Math.max(0,1-(p-.7)/.3);
+      if(S.units.length>=300){
+        const q0=Math.max(0,hp-.35),arc=f.arc||0,X=q=>f.x1+(f.x2-f.x1)*q,Y=q=>f.y1+(f.y2-f.y1)*q-arc*4*q*(1-q);
+        c.globalAlpha=a;c.strokeStyle=col;c.lineWidth=2.2*w;c.beginPath();c.moveTo(X(q0),Y(q0));c.lineTo(X(hp),Y(hp));c.stroke();c.globalAlpha=1;continue;
+      }
       const pt=(qq)=>({x:f.x1+(f.x2-f.x1)*qq,y:f.y1+(f.y2-f.y1)*qq-(f.arc||0)*4*qq*(1-qq)});
       const H=pt(hp), Tl=pt(tp), O=pt(0);
       c.save();c.lineCap='round';c.lineJoin='round';c.globalCompositeOperation='lighter';
@@ -4715,16 +4729,15 @@ function draw(){
   c.save();c.translate(MAP_MARGIN,MAP_MARGIN);
   const nowSec=performance.now()/1000;
   // انیمیشن آب همیشه روشن است؛ فقط تراکم جزئیات آن با افت عملکرد کاهش می‌یابد.
-  drawWaterFx(c,nowSec);
+  const lite=S.units.length>=350;
+  if(!lite)drawWaterFx(c,nowSec);
   drawSwayTrees(c,nowSec);
-  drawMountainFx(c,nowSec);
+  if(!lite)drawMountainFx(c,nowSec);
   drawWeatherShade(c);
   const weatherDt=Math.min(.06,nowSec-weatherLast||0);
   weatherLast=nowSec;
   // برف و باران در تمام سطوح کیفیت نمایش داده می‌شوند؛ کیفیت پایین فقط تراکم را کم می‌کند.
-  updateWeatherParticles(weatherDt,nowSec);
-  drawWeatherParticles(c,nowSec);
-  drawRainSplash(c,nowSec);
+  if(!lite){updateWeatherParticles(weatherDt,nowSec);drawWeatherParticles(c,nowSec);drawRainSplash(c,nowSec);}
   if(renderQuality===0)drawLightning(c,nowSec);
   for(const h of S.hq)drawHQ(c,h);
   if(S.phase==='battle'&&S.time<15){
@@ -5145,7 +5158,7 @@ function frame(ts){
     // شبیه‌سازی با گام ثابت ۶۰ هرتز؛ افت فریم باعث کند شدن زمان بازی نمی‌شود.
     // ارتش بزرگ: محاسبه با گام ۳۰ هرتز و حداکثر چند گام در هر فریم تا گوشی عقب نیفتد.
     const heavy=S.units.length>=220, step=heavy?SIM_STEP*2:SIM_STEP;
-    const maxSteps=heavy?Math.ceil(3*(cfg.speed||1)):MAX_SIM_STEPS;
+    const maxSteps=S.units.length>=350?Math.ceil(cfg.speed||1):heavy?Math.ceil(2*(cfg.speed||1)):MAX_SIM_STEPS;
     simAccumulator=Math.min(step*maxSteps,simAccumulator+dt*(cfg.speed||1));
     let steps=0;
     while(simAccumulator>=step-1e-4&&steps<maxSteps&&S&&S.phase==='battle'&&!S.over){
