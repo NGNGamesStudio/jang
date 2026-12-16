@@ -2,7 +2,7 @@
 .flag-btn{min-width:42px;font-size:1.35rem;line-height:1;touch-action:manipulation}
 .flag-btn.flag-placing{animation:flagBlink .55s infinite alternate;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 15px rgba(255,220,70,.85)}
 @keyframes flagBlink{from{opacity:.42;filter:brightness(.85)}to{opacity:1;filter:brightness(1.7)}}
-</style><meta name="game-build" content="stable-unified-blast-double-defense-range-4"></head><body>
+</style><meta name="game-build" content="stable-unified-blast-defense-range-hp-x2-5"></head><body>
 <style>
 /* Layout: tactical map fills the stage; economy line and a two-row production grid sit in a bar below. */
 :root{
@@ -2778,8 +2778,8 @@ const DEFENSE_TYPES={
   mortar:{name:'خمپاره‌انداز',icon:'💥',cost:1550,hp:13200,range:330,dmg:58,cd:2.6,vsAir:0,gnd:1,fx:'art',splash:54,desc:'گلوله سنگین با انفجار منطقه‌ای'},
   flak:{name:'پدافند سنگین',icon:'🚀',cost:1400,hp:15000,range:260,dmg:23,cd:.42,vsAir:2.6,gnd:.18,fx:'aa',prefAir:true,desc:'شلیک سریع و قدرتمند علیه واحدهای هوایی'}
 };
-// برد شلیک ساختمان‌های دفاعی دو برابرِ مقدار قبلی می‌شود؛ شعاع قلمرو ساخت‌وساز تغییری نمی‌کند.
-for(const defenseType of Object.values(DEFENSE_TYPES))defenseType.range*=1;
+// برد شلیک و جان همهٔ ساختمان‌های دفاعی دو برابر می‌شود؛ قلمرو ساخت‌وساز و سایر ویژگی‌ها ثابت می‌مانند.
+for(const defenseType of Object.values(DEFENSE_TYPES)){defenseType.range*=2;defenseType.hp*=2;}
 const TOWER_COST=DEFENSE_TYPES.cannon.cost, TOWER_HP=DEFENSE_TYPES.cannon.hp;
 const DEFENSE_LIMIT=5;
 const TOWER_TERRITORY_RADIUS=220;
