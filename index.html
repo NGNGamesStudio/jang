@@ -2,7 +2,7 @@
 .flag-btn{min-width:42px;font-size:1.35rem;line-height:1;touch-action:manipulation}
 .flag-btn.flag-placing{animation:flagBlink .55s infinite alternate;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 15px rgba(255,220,70,.85)}
 @keyframes flagBlink{from{opacity:.42;filter:brightness(.85)}to{opacity:1;filter:brightness(1.7)}}
-</style><meta name="game-build" content="stable-smooth-smoke-debris-3"></head><body>
+</style><meta name="game-build" content="stable-unified-blast-double-defense-range-4"></head><body>
 <style>
 /* Layout: tactical map fills the stage; economy line and a two-row production grid sit in a bar below. */
 :root{
@@ -2265,7 +2265,8 @@ function addExplosion(x,y,max,r,delay,type,teamCol){
     const sx=(x+MAP_MARGIN)*view.scale+view.ox,sy=(y+MAP_MARGIN)*view.scale+view.oy,pd=260*view.scale;
     if(sx<-pd||sy<-pd||sx>view.cw+pd||sy>view.ch+pd){S.scorch.push({x,y,r:clamp(r*.58,9,42),t:0,seed:Math.random()});if(S.scorch.length>70)S.scorch.shift();return;}
   }
-  const mini=type===-1,ty=Math.floor(Math.random()*BOOMS.length),B=BOOMS[ty];
+  // همهٔ انفجارها از یک الگوی بصری یکپارچه و واقع‌گرایانه استفاده می‌کنند.
+  const mini=type===-1,ty=0,B=BOOMS[ty];
   // هر انفجار فقط یک رویداد است؛ انفجارهای خوشه‌ایِ ثانویه حذف شده‌اند.
   const R=Math.max(12,r)*.98, rs=Math.sqrt(R/60), TAU=Math.PI*2;
   // فلش + حلقهٔ شوک + نور زمین (کوتاه و پرنور)
@@ -2777,8 +2778,8 @@ const DEFENSE_TYPES={
   mortar:{name:'خمپاره‌انداز',icon:'💥',cost:1550,hp:13200,range:330,dmg:58,cd:2.6,vsAir:0,gnd:1,fx:'art',splash:54,desc:'گلوله سنگین با انفجار منطقه‌ای'},
   flak:{name:'پدافند سنگین',icon:'🚀',cost:1400,hp:15000,range:260,dmg:23,cd:.42,vsAir:2.6,gnd:.18,fx:'aa',prefAir:true,desc:'شلیک سریع و قدرتمند علیه واحدهای هوایی'}
 };
-// برد شلیک ساختمان‌های دفاعی نیز دقیقاً نصف می‌شود؛ شعاع قلمرو ساخت‌وساز تغییری نمی‌کند.
-for(const defenseType of Object.values(DEFENSE_TYPES))defenseType.range*=.5;
+// برد شلیک ساختمان‌های دفاعی دو برابرِ مقدار قبلی می‌شود؛ شعاع قلمرو ساخت‌وساز تغییری نمی‌کند.
+for(const defenseType of Object.values(DEFENSE_TYPES))defenseType.range*=1;
 const TOWER_COST=DEFENSE_TYPES.cannon.cost, TOWER_HP=DEFENSE_TYPES.cannon.hp;
 const DEFENSE_LIMIT=5;
 const TOWER_TERRITORY_RADIUS=220;
@@ -4776,11 +4777,11 @@ function drawFx(c){
       { // دو موج فشار با فاصلهٔ زمانی؛ رشد نرم، لبهٔ روشن و محوشدن تدریجی
        c.globalCompositeOperation='source-over';
        for(let ring=0;ring<2;ring++){
-        const delay=ring*.19, u=Math.max(0,Math.min(1,(t-delay)/1.55));
+        const delay=ring*.16, u=Math.max(0,Math.min(1,(t-delay)/1.7));
         if(t<delay)continue;
-        const e=1-Math.pow(1-u,2.15),a=Math.pow(1-u,1.25)*(.46-ring*.13),wr=R*(.28+e*(2.45+ring*.42));
+        const e=1-Math.pow(1-u,2.0),a=Math.pow(1-u,1.18)*(.52-ring*.14),wr=R*(.24+e*(2.55+ring*.45));
         if(a>.008){c.globalAlpha=a;c.strokeStyle=ring?'#ff9b55':'#fff0c4';c.lineWidth=Math.max(.8,R*(ring?.026:.045)*(1-u));c.beginPath();
-         for(let i=0;i<=56;i++){const ang=i/56*Math.PI*2,irr=1+.035*Math.sin(ang*5+f.seed*8)+.018*Math.sin(ang*9-f.seed*4),px=f.x+Math.cos(ang)*wr*irr,py=f.y+Math.sin(ang)*wr*.64*irr;i?c.lineTo(px,py):c.moveTo(px,py);}c.closePath();c.stroke();}
+         for(let i=0;i<=56;i++){const ang=i/56*Math.PI*2,irr=1+.045*Math.sin(ang*5+f.seed*8)+.022*Math.sin(ang*9-f.seed*4)+.012*Math.sin(ang*13+f.seed*3),px=f.x+Math.cos(ang)*wr*irr,py=f.y+Math.sin(ang)*wr*.64*irr;i?c.lineTo(px,py):c.moveTo(px,py);}c.closePath();c.stroke();}
        }
       }
       drawBlastStyle(c,f,rgb,PL);
