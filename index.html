@@ -2,7 +2,7 @@
 .flag-btn{min-width:42px;font-size:1.35rem;line-height:1;touch-action:manipulation}
 .flag-btn.flag-placing{animation:flagBlink .55s infinite alternate;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 15px rgba(255,220,70,.85)}
 @keyframes flagBlink{from{opacity:.42;filter:brightness(.85)}to{opacity:1;filter:brightness(1.7)}}
-</style><meta name="game-build" content="stable-explosion-repair-1"></head><body>
+</style><meta name="game-build" content="stable-smooth-smoke-debris-3"></head><body>
 <style>
 /* Layout: tactical map fills the stage; economy line and a two-row production grid sit in a bar below. */
 :root{
@@ -2270,8 +2270,9 @@ function addExplosion(x,y,max,r,delay,type,teamCol){
   const R=Math.max(12,r)*.98, rs=Math.sqrt(R/60), TAU=Math.PI*2;
   // فلش + حلقهٔ شوک + نور زمین (کوتاه و پرنور)
   const pal=[0,1,5,3,2,0][ty];
-  const inten=.7+Math.random()*.6, flashLen=.22+Math.random()*.3, glowLen=.9+Math.random()*1.1;
-  S.fx.push({k:'boom',x,y,t:0,max:1.7,r:R,seed:Math.random(),pal,inten,flashLen,glowLen,ty,col:teamCol||'#ffad55'});
+  const inten=.78+Math.random()*.62, flashLen=.24+Math.random()*.24, glowLen=1.25+Math.random()*.75;
+  // زمان عمر بلندتر و گذار نرم: فلاش، موج‌های فشار و درخشش بدون قطع ناگهانی محو می‌شوند.
+  S.fx.push({k:'boom',x,y,t:0,max:2.35,r:R,seed:Math.random(),pal,inten,flashLen,glowLen,ty,col:teamCol||'#ffad55'});
   const P=S.parts,first=P.length;
   // --- گلوله آتشین ---
   for(let i=0,n=B.f?cnt(15*B.f*(mini?.4:1)):0;i<n;i++){
@@ -2287,29 +2288,26 @@ function addExplosion(x,y,max,r,delay,type,teamCol){
     P.push({k:'sp',pal,x,y,z:R*.08,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.62,vz:R*(1.5+Math.random()*4.5),
       t:0,life:.5+Math.random()*1.1,w:1.3+Math.random()*1.6,hot:Math.random(),teamCol:teamCol||null});
   }
-  // قطعات فقط از یک مسیر ساخته می‌شوند تا هر انفجار دقیقاً یک‌بار ترکش پرتاب کند.
-  // --- تنها مسیر پرتاب قطعات؛ تعداد بر اساس سبک انفجار تغییر می‌کند ---
-  const fragmentCount=Math.max(mini?3:6,cnt((mini?6:14)+(B.d||0)*20));
-  for(let i=0,n=fragmentCount;i<n;i++){
-    const a=Math.random()*TAU,sp=R*(1.15+Math.random()*2.9),big=Math.random()<.28;
-    P.push({k:'d',x,y,z:R*.12,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.68,vz:R*(1.25+Math.random()*3.8),
-      t:0,life:2.1+Math.random()*2.6,s:(big?3.4:1.6)+Math.random()*(big?2.8:1.8),rot:Math.random()*TAU,vr:(Math.random()-.5)*25,
-      col:pick(['#292522','#39332d','#51483d','#24211e','#685644','#80705c']),shape:Math.floor(Math.random()*6),glow:Math.random()<.22,trail:big&&Math.random()<.7,tt:0,landed:false,bounced:false});
+  // ترکش‌ها: یک دستهٔ ثابت در لحظهٔ انفجار؛ بدون تولید مجدد یا جهش‌های تکراری.
+  const fragmentCount=Math.max(6,Math.min(15,Math.round((mini?7:12)*Math.max(.55,K))));
+  for(let i=0;i<fragmentCount;i++){
+    const a=(i/fragmentCount)*TAU + .13;
+    const sp=R*(.58+(i%4)*.16);
+    const big=(i%3===0);
+    P.push({k:'d',x,y,z:R*.08,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.52,vz:R*(.52+(i%2)*.08),
+      t:0,life:4.2,s:(big?3.1:2.0),rot:a,vr:(i%2?1:-1)*(.9+Math.random()*.6),
+      col:['#39332d','#51483d','#292522','#685644'][i%4],shape:i%6,glow:false,trail:false,tt:0,landed:false,bounced:true});
   }
-  // --- گرد و خاک حلقه‌ای روی زمین ---
-  for(let i=0,n=B.u?cnt(11*B.u*(mini?.4:1)):0;i<n;i++){
-    const a=(i/n)*TAU+Math.random()*.5, sp=R*(1.6+Math.random()*1.3);
-    P.push({k:'du',x:x+Math.cos(a)*R*.2,y:y+Math.sin(a)*R*.14,z:0,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.62,vz:R*.12,
-      t:-Math.random()*.06,life:1.5+Math.random()*1.4,size:R*(.3+Math.random()*.3),rot:Math.random()*TAU,vr:(Math.random()-.5)*.6,v:Math.floor(Math.random()*2)});
-  }
-  // --- دود: اول تیره و غلیظ، بعد خاکستری و روشن؛ آرام بالا می‌رود و با باد می‌لغزد ---
-  for(let i=0,n=B.m?cnt(20*B.m*(mini?.4:1)):0;i<n;i++){
-    const a=Math.random()*TAU, d=Math.random()*R*.4, sp=R*(.25+Math.random()*.9);
-    P.push({k:'sm',x:x+Math.cos(a)*d,y:y+Math.sin(a)*d*.7,z:R*.15+Math.random()*R*.25,
-      vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.62,vz:R*(.35+Math.random()*.7),
-      t:-(.12+Math.random()*.7),life:(11+Math.random()*9)*smokeLife,size:R*(.4+Math.random()*.38),grow:.55+Math.random()*.45,
-      rise:5+Math.random()*7,wx:WIND.x*(.7+Math.random()*.7),wy:WIND.y,ph:Math.random()*TAU,sw:.35+Math.random()*.5,amp:3+Math.random()*7,
-      rot:Math.random()*TAU,vr:(Math.random()-.5)*.28,v:Math.floor(Math.random()*4),peak:.5+Math.random()*.2});
+  // گردوخاکِ چندلایهٔ قدیمی حذف شد؛ فقط دود نرم و پیوستهٔ زیر ساخته می‌شود.
+  // دود بازنویسی‌شده: تعداد کم، شروع هم‌زمان، حرکت آهسته و محوشدن پیوسته.
+  const smokeCount=Math.max(4,Math.min(9,Math.round((mini?4:7)*Math.max(.6,K))));
+  for(let i=0;i<smokeCount;i++){
+    const a=(i/smokeCount)*TAU, d=R*(.10+(i%2)*.045);
+    P.push({k:'sm',x:x+Math.cos(a)*d,y:y+Math.sin(a)*d*.55,z:R*.10,
+      vx:Math.cos(a)*R*(.025+Math.random()*.018),vy:Math.sin(a)*R*.022,vz:R*(.045+Math.random()*.018),
+      t:0,life:14+Math.random()*3,size:R*(.32+(i%4)*.045),grow:.16,
+      rise:2.5,wx:WIND.x*.13,wy:WIND.y*.10,ph:a,sw:.10,amp:.4,
+      rot:0,vr:0,v:i%4,peak:.28});
   }
   // --- اخگرهای معلق (جرقه‌های ریز که آهسته بالا می‌روند) ---
   for(let i=0,n=B.e?cnt(7*B.e*(mini?.4:1)):0;i<n;i++){
@@ -2324,7 +2322,7 @@ function addExplosion(x,y,max,r,delay,type,teamCol){
   const pCap=army>=400?350:army>=250?550:big?900:1500;
   if(P.length>pCap)P.splice(0,P.length-pCap);
 }
-const BOOM_SLOW=.5;
+const BOOM_SLOW=.72;
 function updateParts(dt0){
   if(S.later&&S.later.length){
     for(const l of S.later)l.t-=dt0*BOOM_SLOW;
@@ -2344,17 +2342,20 @@ function updateParts(dt0){
         case 'sp':{p.vz-=G*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.z<0){p.z=0;p.vz*=-.28;p.vx*=.5;p.vy*=.5;p.life=Math.min(p.life,p.t+.12);}break;}
         case 'd':{
           if(!p.landed){
-            p.vz-=G*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.rot+=p.vr*dt;
-            if(p.trail){p.tt+=dt;if(p.tt>.06&&p.t<1.4&&P.length<1400){p.tt=0;P.push({k:'sm',x:p.x,y:p.y,z:p.z,vx:0,vy:0,vz:4,t:0,life:1.8+Math.random(),size:2.6+p.s*.8,grow:1.6,rise:6,wx:WIND.x*.5,wy:0,ph:Math.random()*6,sw:.5,amp:1.5,rot:Math.random()*6,vr:0,v:Math.floor(Math.random()*4),peak:.3,tiny:1});}}
-            if(p.z<=0){p.z=0;if(!p.bounced&&p.vz<-60){p.bounced=true;p.vz*=-.32;p.vx*=.55;p.vy*=.55;p.vr*=.5;}else{p.landed=true;p.vx=p.vy=0;p.life=Math.min(p.life,p.t+1.2+Math.random()*1.4);}}
+            p.vz-=G*.42*dt;
+            p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+            p.vx*=Math.exp(-1.25*dt);p.vy*=Math.exp(-1.25*dt);
+            p.rot+=p.vr*dt;
+            if(p.z<=0){p.z=0;p.landed=true;p.vx=0;p.vy=0;p.vz=0;p.vr=0;}
           }
           break;}
         case 'du':{const dr=Math.exp(-2.6*dt);p.vx*=dr;p.vy*=dr;p.z+=p.vz*dt;p.vz*=dr;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;break;}
         case 'sm':{
-          // انفجار اولیه کند می‌شود؛ بعد صعود آرام + باد + چرخش ملایم
-          const dr=Math.exp(-1.7*dt);p.vx*=dr;p.vy*=dr;p.vz=p.vz*Math.exp(-1.3*dt)+p.rise*(1-Math.exp(-1.3*dt));
-          const s=Math.sin(p.t*p.sw+p.ph),c=Math.cos(p.t*p.sw*.8+p.ph*1.7);
-          p.x+=(p.vx+p.wx+s*p.amp)*dt;p.y+=(p.vy+p.wy+c*p.amp*.35)*dt;p.z+=p.vz*dt;p.rot+=p.vr*dt;break;}
+          // حرکت دود یکنواخت و آهسته؛ بدون نوسان یا تغییر ناگهانی اندازه و رنگ.
+          p.vx*=Math.exp(-.22*dt);p.vy*=Math.exp(-.22*dt);
+          p.x+=(p.vx+p.wx)*dt;p.y+=(p.vy+p.wy)*dt;
+          p.z+=(p.vz+p.rise*.18)*dt;
+          break;}
         case 'em':{p.vx*=Math.exp(-1.2*dt);p.vy*=Math.exp(-1.2*dt);p.vz=p.vz*Math.exp(-1.1*dt)+16*dt;p.x+=(p.vx+Math.sin(p.t*3+p.ph)*10+WIND.x)*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;break;}
       }
     }
@@ -2384,40 +2385,35 @@ function drawParts(c){
       c.save();c.translate(p.x,p.y-p.z);c.rotate(p.rot);c.drawImage(sp.dust[p.v],-sz,-sz*.7,sz*2,sz*1.4);c.restore();
     }
   }
-  // ۲) دود (زیر آتش؛ از تیره به روشن، با محو شدن آهسته)
-  for(let pi=0;pi<P.length;pi+=particleStride){const p=P[pi];
-    if(p.k!=='sm'||p.t<0||p.x<vl||p.x>vr||p.y-p.z<vt||p.y-p.z>vb)continue;
-    const u=p.t/p.life;
-    const grow=1-Math.exp(-p.t*.9);
-    const sz=p.size*(p.tiny?(1+p.t*p.grow):(.55+p.grow*grow*1.5+u*.35));
-    const fadeIn=_sstep(0,p.tiny?.2:.9,p.t), fadeOut=Math.pow(1-u,p.tiny?1.2:1.5);
-    const a=p.peak*fadeIn*fadeOut; // شفافیت دود یکنواخت و بدون چشمک‌زدن دوره‌ای
-    if(a<.008)continue;
-    const cool=_sstep(.04,.45,u);
-    const px=p.x,py=p.y-p.z;
-    c.save();c.translate(px,py);c.rotate(p.rot);
-    if(cool<.98){c.globalAlpha=a*(1-cool);c.drawImage(sp.smokeDark[p.v],-sz,-sz,sz*2,sz*2);}
-    if(cool>.02){c.globalAlpha=a*cool*.9;c.drawImage(sp.smokeLight[p.v],-sz,-sz,sz*2,sz*2);}
-    c.restore();
+  // ۲) دود: ابر نرم با گرادیان ثابت؛ بدون فریم‌عوض‌کردن، چشمک یا لایه‌های متضاد.
+  for(let pi=0;pi<P.length;pi++){
+    const p=P[pi];
+    if(p.k!=='sm'||p.x<vl||p.x>vr||p.y-p.z<vt||p.y-p.z>vb)continue;
+    const u=Math.max(0,Math.min(1,p.t/p.life));
+    const fadeIn=_sstep(0,.12,u),fadeOut=Math.pow(Math.max(0,1-u),1.45);
+    const alpha=.29*fadeIn*fadeOut;
+    if(alpha<.006)continue;
+    const sz=p.size*(.82+u*.48),px=p.x,py=p.y-p.z;
+    const g=c.createRadialGradient(px,py,sz*.08,px,py,sz);
+    g.addColorStop(0,`rgba(42,40,38,${alpha})`);
+    g.addColorStop(.58,`rgba(66,63,59,${alpha*.72})`);
+    g.addColorStop(1,'rgba(75,72,68,0)');
+    c.globalAlpha=1;c.fillStyle=g;c.beginPath();c.arc(px,py,sz,0,Math.PI*2);c.fill();
   }
-  // ۳) تکه‌های ریز پرتابی
-  for(let pi=0;pi<P.length;pi+=particleStride){const p=P[pi];
-    if(p.k!=='d'||p.t<0||p.x<vl||p.x>vr||p.y-p.z<vt||p.y-p.z>vb)continue;
-    const fade=p.landed?Math.min(1,(p.life-p.t)/.7):1;
+  // ۳) ترکش‌ها: شکل ثابت و خوانا، محوشدن آهسته پس از فرود.
+  for(const p of P){
+    if(p.k!=='d'||p.x<vl||p.x>vr||p.y-p.z<vt||p.y-p.z>vb)continue;
+    const u=Math.max(0,Math.min(1,p.t/p.life));
+    const fade=p.landed?Math.pow(Math.max(0,1-u),1.25):1;
+    if(fade<.015)continue;
     c.globalAlpha=fade;
     c.save();c.translate(p.x,p.y-p.z);c.rotate(p.rot);
     c.fillStyle=p.col;
-    const sh=p.shape|0, z=p.s;
-    c.beginPath();
-    if(sh===0){c.moveTo(-z,-z*.35);c.lineTo(z*.75,-z*.8);c.lineTo(z,.25*z);c.lineTo(-z*.25,z*.85);}
-    else if(sh===1){c.ellipse(0,0,z*.8,z*.42,0,0,Math.PI*2);}
-    else if(sh===2){c.moveTo(0,-z);c.lineTo(z*.65,0);c.lineTo(0,z);c.lineTo(-z*.65,0);}
-    else if(sh===3){c.rect(-z*.65,-z*.65,z*1.3,z*1.3);}
-    else if(sh===4){c.moveTo(-z,-z*.2);c.lineTo(-z*.25,-z*.8);c.lineTo(z,-z*.35);c.lineTo(z*.45,z*.7);c.lineTo(-z*.55,z*.55);}
-    else{c.moveTo(-z*.9,-z*.6);c.lineTo(z*.9,-z*.6);c.lineTo(z*.45,z*.6);c.lineTo(-z*.45,z*.6);}
-    c.closePath();c.fill();
-    if(p.glow&&p.t<1.8){c.globalCompositeOperation='lighter';c.globalAlpha=fade*(1-p.t/1.8)*.9;c.fillStyle='#ff8a2a';c.fillRect(-p.s*.5,-p.s*.4,p.s,p.s*.8);}
-    c.restore();
+    const z=p.s,sh=p.shape|0;c.beginPath();
+    if(sh%3===0){c.moveTo(-z,-z*.3);c.lineTo(z*.7,-z*.65);c.lineTo(z,z*.25);c.lineTo(-z*.2,z*.7);}
+    else if(sh%3===1){c.ellipse(0,0,z*.8,z*.42,0,0,Math.PI*2);}
+    else{c.moveTo(0,-z);c.lineTo(z*.65,0);c.lineTo(0,z);c.lineTo(-z*.65,0);}
+    c.closePath();c.fill();c.restore();
   }
   // ۴) آتش (روشن‌کننده)
   c.globalCompositeOperation='lighter';
@@ -4777,9 +4773,16 @@ function drawFx(c){
       }
       if(f.ty===3&&t<.8){c.globalAlpha=1-t/.8;c.strokeStyle='#bfe6ff';c.lineWidth=2;c.beginPath();c.ellipse(f.x,f.y,R*(.3+t*2.4),R*(.3+t*2.4)*.6,0,0,6.283);c.stroke();}
       // موج فشار نرم و نامنظم؛ حلقه‌ها با شتاب اولیه و سپس آرام‌شدن محو می‌شوند.
-      {const u=Math.min(1,t/1.35),e=1-Math.pow(1-u,2.4),a=(1-u)*.42,wr=R*(.34+e*2.35);
-       if(a>.005){c.globalCompositeOperation='source-over';c.globalAlpha=a;c.strokeStyle='#ffe2ad';c.lineWidth=Math.max(1.1,R*.055*(1-u));c.beginPath();
-        for(let i=0;i<=48;i++){const ang=i/48*Math.PI*2,irr=1+.035*Math.sin(ang*5+f.seed*8)+.018*Math.sin(ang*9-f.seed*4),px=f.x+Math.cos(ang)*wr*irr,py=f.y+Math.sin(ang)*wr*.6*irr;i?c.lineTo(px,py):c.moveTo(px,py);}c.closePath();c.stroke();}}
+      { // دو موج فشار با فاصلهٔ زمانی؛ رشد نرم، لبهٔ روشن و محوشدن تدریجی
+       c.globalCompositeOperation='source-over';
+       for(let ring=0;ring<2;ring++){
+        const delay=ring*.19, u=Math.max(0,Math.min(1,(t-delay)/1.55));
+        if(t<delay)continue;
+        const e=1-Math.pow(1-u,2.15),a=Math.pow(1-u,1.25)*(.46-ring*.13),wr=R*(.28+e*(2.45+ring*.42));
+        if(a>.008){c.globalAlpha=a;c.strokeStyle=ring?'#ff9b55':'#fff0c4';c.lineWidth=Math.max(.8,R*(ring?.026:.045)*(1-u));c.beginPath();
+         for(let i=0;i<=56;i++){const ang=i/56*Math.PI*2,irr=1+.035*Math.sin(ang*5+f.seed*8)+.018*Math.sin(ang*9-f.seed*4),px=f.x+Math.cos(ang)*wr*irr,py=f.y+Math.sin(ang)*wr*.64*irr;i?c.lineTo(px,py):c.moveTo(px,py);}c.closePath();c.stroke();}
+       }
+      }
       drawBlastStyle(c,f,rgb,PL);
       {const tint=f.col||'#ffad55',u=Math.min(1,t/1.05),fade=(1-u)*.98;c.globalAlpha=fade*.55;c.strokeStyle=tint;c.shadowColor=tint;c.shadowBlur=18;c.lineWidth=Math.max(2.5,5.5*(1-u));c.beginPath();c.ellipse(f.x,f.y,R*(.22+u*1.35),R*(.13+u*.82),0,0,6.283);c.stroke();c.shadowBlur=0;c.globalAlpha=fade*.28;c.fillStyle=tint;c.beginPath();c.ellipse(f.x,f.y,R*(.3+u*.7),R*(.18+u*.42),0,0,6.283);c.fill();}
       c.restore();
