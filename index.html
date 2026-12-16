@@ -2,7 +2,7 @@
 .flag-btn{min-width:42px;font-size:1.35rem;line-height:1;touch-action:manipulation}
 .flag-btn.flag-placing{animation:flagBlink .55s infinite alternate;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 15px rgba(255,220,70,.85)}
 @keyframes flagBlink{from{opacity:.42;filter:brightness(.85)}to{opacity:1;filter:brightness(1.7)}}
-</style></head><body>
+</style><meta name="game-build" content="stable-explosion-repair-1"></head><body>
 <style>
 /* Layout: tactical map fills the stage; economy line and a two-row production grid sit in a bar below. */
 :root{
@@ -37,7 +37,7 @@ h1{font-family:var(--font-display);font-weight:400;font-size:1.5rem;margin:0;let
 .stage{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;background:#0a0f0c;border:1px solid var(--line);touch-action:none}
 .map-controls{position:absolute;z-index:4;inset-inline-end:8px;top:72px;display:flex;flex-direction:column;gap:5px;align-items:flex-end;pointer-events:none}
 .map-controls button{pointer-events:auto;width:40px;height:40px;flex:none;border-radius:10px;border:1px solid #52665a;background:rgba(10,18,14,.94);font-size:1.2rem;font-weight:800;display:grid;place-items:center}
-#hqAttackIndicator{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:10px;border:2px solid #ff5148;background:rgba(110,12,10,.98);color:#fff;font-size:1.4rem;font-weight:900;box-shadow:0 0 12px rgba(255,55,45,.65);animation:hqWarnPulse .75s infinite alternate;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#hqAttackIndicator{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:10px;border:2px solid #ff5148;background:rgba(110,12,10,.98);color:#fff;font-size:1.4rem;font-weight:900;box-shadow:0 0 12px rgba(255,55,45,.65);animation:hqWarnPulse .75s infinite alternate;pointer-events:none;cursor:default;touch-action:manipulation}
 #hqAttackIndicator[hidden]{display:none!important}
 @keyframes hqWarnPulse{from{opacity:.62;transform:scale(.94)}to{opacity:1;transform:scale(1.04)}}
 
@@ -234,7 +234,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
       <button id="zoomIn" aria-label="بزرگ‌نمایی">+</button>
       <button id="zoomOut" aria-label="کوچک‌نمایی">−</button>
       <button id="zoomReset" aria-label="بازنشانی نما">⟲</button>
-      <button id="hqAttackIndicator" type="button" aria-label="رفتن به خانه اصلی مورد حمله" title="نمایش خانه اصلی مورد حمله" aria-pressed="false" hidden>!</button>
+      <button id="hqAttackIndicator" type="button" aria-label="هشدار حمله به خانه اصلی" title="هشدار حمله به خانه اصلی" aria-pressed="false" hidden>!</button>
     </div>
 
     <div class="tip" id="tip" hidden></div>
@@ -301,7 +301,7 @@ const $=s=>document.querySelector(s);
 const fa=n=>Number(n).toLocaleString('fa-IR');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const CELL=40, WORLD_W=4320, MAP_X=WORLD_W/2160, COLS=WORLD_W/CELL, GEN=10/CELL; // اندازهٔ هر خانه ۴۰ (قبلاً ۲۰)؛ همهٔ ضرایب نقشه با GEN خودکار تنظیم می‌شوند
-const MAP_MARGIN=640;
+const MAP_MARGIN=2560; // حاشیهٔ سیاه اطراف نقشه ۴ برابر شد
 const cameraW=()=>map.W+MAP_MARGIN*2, cameraH=()=>map.H+MAP_MARGIN*2;
 const MAP_NAMES=['دشت زمردی','دره مه‌آلود','جنگل شمالی','رودخانه پیچان','کوهستان سنگی','مرزهای سبز','دشت بارانی','جزیره‌های دور','دره آبی','جنگل کهن','فلات بلند','سرزمین بادها','دشت سرخ','دره سایه‌ها','رود خروشان','کوهستان سپید','مرز مه','جنگل باران','دشت طلایی','سرزمین دوردست','دره صخره‌ای','دشت آرام','رودخانه پنهان','کوهستان بلند','جنگل انبوه','جزیره سبز','دشت مهتاب','دره زمستانی','مرز آفتابی','سرزمین طوفان','فلات سنگی','جنگل مه‌گرفته','دشت آبی','دره سبز','رود پیچ‌درپیچ','کوهستان بادخیز','جزیره مه‌آلود','مرز شمالی','دشت پهناور','سرزمین باران','دره طلایی','جنگل سایه‌دار','فلات زمرد','دشت برفی','رودخانه سبز','کوهستان دور','جزیره آبی','سرزمین چهار فصل','دره باد','دشت ابرها'];
 const COMMIT_MIN=31, COMMIT_MAX=60, COMMIT_KEEP=30; // ارتش بزرگ کامپیوتر: شروع حمله بین ۳۱ تا ۶۰ نیرو، ادامه تا وقتی بیش از ۳۰ باشد
@@ -331,6 +331,9 @@ const TYPES=[
   {id:'jet',      name:'جنگنده',      desc:'سریع و برتر در نبرد هوایی',                 cost:220,hp:170,dmg:26,cd:.55,range:115,speed:140,vision:460,r:8, vsAir:1.6,fx:'aa',air:true,prefAir:true},
   {id:'bomber',   name:'بمب‌افکن',    desc:'بمباران منطقه‌ای زمین؛ به هوا نمی‌زند',     cost:240,hp:440,dmg:75,cd:3.4,range:22, speed:95,vision:340,r:11, vsAir:0, fx:'bomb',air:true,splash:36},
 ];
+// برد تیراندازی همهٔ مهره‌ها نصف نسخهٔ قبلی است؛ دید، آسیب، سرعت شلیک و سایر ویژگی‌ها ثابت می‌مانند.
+const UNIT_RANGE_MULTIPLIER=2;
+for(const unitType of TYPES)unitType.range*=UNIT_RANGE_MULTIPLIER;
 const TBY=Object.fromEntries(TYPES.map(t=>[t.id,t]));
 const MINCOST=Math.min(...TYPES.map(t=>t.cost));
 const ICON={
@@ -770,7 +773,7 @@ function lineClear(x0,y0,x1,y1){
   }
   return true;
 }
-function stepToward(u,gx,gy,dt){
+function stepTowardCore(u,gx,gy,dt){
   // پس از عبور از مانع یا رسیدن به نقطه فرعی، مقصد اصلی دوباره دنبال می‌شود.
   if(u._escapeTime>0){
     u._escapeTime=Math.max(0,u._escapeTime-dt);
@@ -1046,7 +1049,7 @@ function spawnAtCity(t,team){
   return u;
 }
 function makeHQs(){
-  const base={hq:true,r:26,hp:14400,max:14400,cd:1,range:115,lastHp:14400,safeT:0,healT:0};
+  const base={hq:true,r:26,hp:14400,max:14400,cd:1,range:57.5,lastHp:14400,safeT:0,healT:0};
   return map.homes.map((p,i)=>({...base,team:i,x:p.x,y:p.y}));
 }
 const radius=o=>(o.hq||o.tower||o.animal)?o.r:o.t.r;
@@ -1678,6 +1681,11 @@ function makeBirds(){
 }
 function updateBirds(dt){
   for(const f of S.birds){
+    // سایه هنگام عبور از ناحیه باران یا برف به‌آرامی محو و پس از خروج دوباره ظاهر می‌شود.
+    const wet=!!(map&&map.weather&&map.weather[cellOf(f.x,f.y)]);
+    const shadowTarget=wet?.04:1;
+    const shadowNow=Number.isFinite(f.shadowAlpha)?f.shadowAlpha:1;
+    f.shadowAlpha=shadowNow+(shadowTarget-shadowNow)*Math.min(1,dt*2.2);
     if(f.state==='gone'){f.wait-=dt;if(f.wait<=0)launchFlock(f,false);continue;}
     f.age+=dt;
     let p=f.route[f.leg];
@@ -1708,7 +1716,7 @@ function drawAnimal(c,a){
   const L=(x1,y1,x2,y2,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();};
   c.save();c.translate(a.x,a.y);
   if(a.dead)c.globalAlpha=.75*Math.min(1,(8-a.deadT)/3);
-  if(!swim)E(2,3,a.r*1.25,a.r*.75,'rgba(0,0,0,.25)');
+  if(!swim){E(3,5,a.r*1.55,a.r*.82,'rgba(0,0,0,.34)');E(2,3,a.r*1.18,a.r*.58,'rgba(0,0,0,.22)');}
   c.rotate(a.face);c.translate(lunge,0);c.lineCap='round';c.lineJoin='round';
   if(a.dead)c.scale(1,.7);
   if(a.type==='deer'){
@@ -1776,9 +1784,11 @@ function drawBirds(c,anim){
       if(f.glide)flap=flap*.3+(Math.sin(anim*.5+b.ph)>.55?.7:0);
       const span=f.spanB+f.spanA*Math.abs(flap),sweep=(-2.5-flap*2.5)*f.sweepK,sc=b.sc*f.scale*K;
       c.save();
-      if(!lowQ){ // سایهٔ نرم پرنده روی زمین
-        c.globalAlpha=.22*f.alpha;c.fillStyle='#000';c.beginPath();
-        c.ellipse(x+(f.glide?22:14)*K*.7,y+(f.glide?34:24)*K*.7,5*sc,2.2*sc,hd,0,Math.PI*2);c.fill();
+      { // سایهٔ پرنده همیشه و در تمام کیفیت‌ها رسم می‌شود.
+        c.globalAlpha=.34*f.alpha*(f.shadowAlpha??1);c.fillStyle='rgba(0,0,0,.9)';c.beginPath();
+        c.ellipse(x+(f.glide?24:16)*K*.7,y+(f.glide?36:27)*K*.7,Math.max(2.2,6.8*sc),Math.max(1.3,3.1*sc),hd,0,Math.PI*2);c.fill();
+        c.globalAlpha=.16*f.alpha*(f.shadowAlpha??1);c.fillStyle='#000';c.beginPath();
+        c.ellipse(x+(f.glide?24:16)*K*.7,y+(f.glide?36:27)*K*.7,Math.max(3,9*sc),Math.max(1.7,4*sc),hd,0,Math.PI*2);c.fill();
       }
       c.globalAlpha=f.alpha;c.translate(x,y);c.rotate(hd);c.scale(sc,sc);
       c.fillStyle=b.col;c.strokeStyle=stroke;c.lineWidth=.8/Math.max(.7,f.scale);
@@ -1923,12 +1933,7 @@ function choosePlayerHome(clientX,clientY){
   const help=$('#homePickHelp');if(help)help.textContent='✓ خانه اصلی تو انتخاب شد؛\nبقیه خانه‌ها متعلق به کامپیوترها هستند.\nبرای تغییر، نقطه دیگری از زمین باز را لمس کن.';
   return true;
 }
-function focusHome(){
-  const h=S&&S.hq&&S.hq[0];if(!h||!view.baseScale)return;
-  view.scale=view.baseScale;view.ox=view.cw/2-(h.x+MAP_MARGIN)*view.scale;view.oy=view.ch/2-(h.y+MAP_MARGIN)*view.scale;clampView();
-}
 function startBattle(){
-  setTimeout(()=>{if(S&&S.phase==='battle')focusHome();},60);
   sfx.unlock();sfx.click();sfx.horn();sfx.ambience(true);
   S=blankState('battle');spawnWildlife();weatherTimer=0;S.pop=0;S.nextQ=Q_EVERY;S.qBag=[];S.qOpen=false;closeQuestion(true);
   S.aiAt=S.aiAt.map(()=>15);
@@ -1986,7 +1991,7 @@ function mult(T,tg){
   if(T.id==='rocket'&&tg.t.id==='tank')m*=1.6;
   return m;
 }
-function rebuildUnitSpatial(){
+function rebuildUnitSpatialCore(){
   const cell=SPATIAL_CELL,cols=Math.ceil(map.W/cell);
   const teams=Array.from({length:S.hq.length},()=>new Map());
   const counts=new Int32Array(S.hq.length);
@@ -2005,7 +2010,7 @@ function rebuildUnitSpatial(){
   unitSpatial={cell,cols,teams,counts};
   return counts;
 }
-function forEachUnitNear(x,y,r,callback,teamFilter=-1){
+function forEachUnitNearCore(x,y,r,callback,teamFilter=-1){
   const index=unitSpatial;
   if(!index){
     const r2=r*r;
@@ -2056,15 +2061,24 @@ function findTarget(u){
     return best;
   }
   const {cell,cols,teams}=index;
-  // فقط سلول‌های واقعاً داخل شعاع بهترین هدف بررسی می‌شوند؛ به‌جای پیمایش همهٔ سلول‌های اشغال‌شده.
-  if(!best)return null;
+  // فقط خانه‌های مکانی اطراف نیرو جست‌وجو می‌شوند؛ با برد چهاربرابری شعاع جست‌وجو
+  // متناسب با برد سلاح بزرگ می‌شود، اما پیمایش تمام خانه‌های نقشه حذف شده است.
+  const scanRadius=Math.max(T.range,T.vision*.75,cell*1.5);
+  const minX=Math.max(0,Math.floor((u.x-scanRadius)/cell));
+  const maxX=Math.min(cols-1,Math.floor((u.x+scanRadius)/cell));
+  const maxRows=Math.ceil(map.H/cell)-1;
+  const minY=Math.max(0,Math.floor((u.y-scanRadius)/cell));
+  const maxY=Math.min(maxRows,Math.floor((u.y+scanRadius)/cell));
+  const scan2=scanRadius*scanRadius;
   for(let team=0;team<teams.length;team++){
     if(team===u.team)continue;
-    for(const [key,bucket] of teams[team]){
-      const x0=(key%cols)*cell,y0=((key/cols)|0)*cell;
-      const gx=u.x<x0?x0-u.x:u.x>x0+cell?u.x-x0-cell:0,gy=u.y<y0?y0-u.y:u.y>y0+cell?u.y-y0-cell:0;
-      const lim=Math.max(0,bs+26);
-      if(gx*gx+gy*gy>lim*lim)continue;
+    const grid=teams[team];
+    for(let cy=minY;cy<=maxY;cy++)for(let cx=minX;cx<=maxX;cx++){
+      const x0=cx*cell,y0=cy*cell;
+      const gx=u.x<x0?x0-u.x:u.x>x0+cell?u.x-x0-cell:0;
+      const gy=u.y<y0?y0-u.y:u.y>y0+cell?u.y-y0-cell:0;
+      if(gx*gx+gy*gy>scan2)continue;
+      const bucket=grid.get(cy*cols+cx);if(!bucket)continue;
       for(const o of bucket){
         if(o.hp<=0||mult(T,o)<=0)continue;
         const ox=o.x-u.x,oy=o.y-u.y;
@@ -2138,7 +2152,7 @@ function spawnTracers(a,tg,kind,mx,my){
   const dist=Math.hypot(tg.x-mx,tg.y-my);
   const long=kind==='sniper'||kind==='art';
   const baseMax=long?.42:kind==='flame'?.26:kind==='rocket'?.4:kind==='shell'?.26:.2;
-  const sameCol=Math.random()<.55, col0=shotColorFor(a);
+  const teamCol=TEAM_COL[a.team]||'#ffffff';
   const flameSeed=Math.random(),st=Math.floor(Math.random()*6);
   for(let i=0;i<n;i++){
     const spreadN=(i-(n-1)/2);
@@ -2157,9 +2171,9 @@ function spawnTracers(a,tg,kind,mx,my){
     }
     const delay=i*(kind==='art'?.13:kind==='rocket'?.16:kind==='shell'?.12:kind==='aa'?.05:.045)+(kind==='bullet'?Math.random()*.02:0);
     S.fx.push({
-      k:'tr',kind,uid,st,
-      col:sameCol?col0:shotColorFor(a),
-      tcol:TEAM_COL[a.team],
+      k:'tr',kind:'bullet',uid,st:0,
+      col:teamCol,
+      tcol:teamCol,
       x1:mx+nx*o1,y1:my+ny*o1,x2:tg.x+nx*o2,y2:tg.y+ny*o2,
       arc,w,seed:Math.random()+flameSeed*.001,
       t:-delay,max:baseMax*(.9+Math.random()*.25),
@@ -2236,8 +2250,8 @@ const BOOMS=[
   {f:1.5,s:.3, d:.2, u:.2, m:.8, e:2.5,up:.25,out:1.7,life:1.8,pal:[0,2]},// ۴ ناپالم
   {f:.3, s:.6, d:2.4,u:2,  m:.5, e:0,  up:1.2,out:1.4,life:.7,pal:[0,1]} // ۵ ترکش و خاک
 ];
-function addExplosion(x,y,max,r,delay,type){
-  if(delay>0){(S.later||(S.later=[])).push({x,y,max,r,t:delay,type});return;}
+function addExplosion(x,y,max,r,delay,type,teamCol){
+  if(delay>0){(S.later||(S.later=[])).push({x,y,max,r,t:delay,type,col:teamCol});return;}
   if(!S.parts)S.parts=[];
   const q=typeof renderQuality==='number'?renderQuality:0;
   // ارتش بزرگ = انفجار زیاد؛ بودجهٔ ذره‌ها (به‌خصوص دودِ ماندگار که پرهزینه‌ترین است) با تعداد مهره‌ها کم می‌شود.
@@ -2251,14 +2265,13 @@ function addExplosion(x,y,max,r,delay,type){
     const sx=(x+MAP_MARGIN)*view.scale+view.ox,sy=(y+MAP_MARGIN)*view.scale+view.oy,pd=260*view.scale;
     if(sx<-pd||sy<-pd||sx>view.cw+pd||sy>view.ch+pd){S.scorch.push({x,y,r:clamp(r*.58,9,42),t:0,seed:Math.random()});if(S.scorch.length>70)S.scorch.shift();return;}
   }
-  const mini=type===-1,ty=mini?0:(type??Math.floor(Math.random()*6)),B=BOOMS[ty];
-  if(ty===2)for(let i=0;i<4;i++){const a=Math.random()*6.283,d=Math.max(12,r)*(.8+Math.random());
-    (S.later||(S.later=[])).push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d*.7,max,r:r*.5,t:.1+i*.12,type:-1});}
+  const mini=type===-1,ty=Math.floor(Math.random()*BOOMS.length),B=BOOMS[ty];
+  // هر انفجار فقط یک رویداد است؛ انفجارهای خوشه‌ایِ ثانویه حذف شده‌اند.
   const R=Math.max(12,r)*.98, rs=Math.sqrt(R/60), TAU=Math.PI*2;
   // فلش + حلقهٔ شوک + نور زمین (کوتاه و پرنور)
   const pal=[0,1,5,3,2,0][ty];
   const inten=.7+Math.random()*.6, flashLen=.22+Math.random()*.3, glowLen=.9+Math.random()*1.1;
-  S.fx.push({k:'boom',x,y,t:0,max:1.7,r:R,seed:Math.random(),pal,inten,flashLen,glowLen,ty});
+  S.fx.push({k:'boom',x,y,t:0,max:1.7,r:R,seed:Math.random(),pal,inten,flashLen,glowLen,ty,col:teamCol||'#ffad55'});
   const P=S.parts,first=P.length;
   // --- گلوله آتشین ---
   for(let i=0,n=B.f?cnt(15*B.f*(mini?.4:1)):0;i<n;i++){
@@ -2272,15 +2285,16 @@ function addExplosion(x,y,max,r,delay,type){
   for(let i=0,n=B.s?cnt(34*B.s*(mini?.4:1)):0;i<n;i++){
     const a=Math.random()*TAU, sp=R*(2.2+Math.random()*6);
     P.push({k:'sp',pal,x,y,z:R*.08,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.62,vz:R*(1.5+Math.random()*4.5),
-      t:0,life:.5+Math.random()*1.1,w:1.3+Math.random()*1.6,hot:Math.random()});
+      t:0,life:.5+Math.random()*1.1,w:1.3+Math.random()*1.6,hot:Math.random(),teamCol:teamCol||null});
   }
-  // --- تکه‌های ریز پرتابی (قطعات سوخته با سایه روی زمین) ---
-  for(let i=0,n=B.d?cnt(20*B.d*(mini?.4:1)):0;i<n;i++){
-    const a=Math.random()*TAU, sp=R*(1+Math.random()*3.4);
-    const big=Math.random()<.22;
-    P.push({k:'d',x,y,z:R*.1,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.62,vz:R*(1.4+Math.random()*3.2),
-      t:0,life:2.6+Math.random()*2.4,s:(big?4.2:1.9)+Math.random()*(big?3:2.2),rot:Math.random()*TAU,vr:(Math.random()-.5)*22,
-      col:pick(['#2b2724','#3a332d','#4a4038','#1e1c1a','#5a4a3a','#6b5a48']),glow:Math.random()<.35,trail:big&&Math.random()<.8,tt:0,landed:false,bounced:false});
+  // قطعات فقط از یک مسیر ساخته می‌شوند تا هر انفجار دقیقاً یک‌بار ترکش پرتاب کند.
+  // --- تنها مسیر پرتاب قطعات؛ تعداد بر اساس سبک انفجار تغییر می‌کند ---
+  const fragmentCount=Math.max(mini?3:6,cnt((mini?6:14)+(B.d||0)*20));
+  for(let i=0,n=fragmentCount;i<n;i++){
+    const a=Math.random()*TAU,sp=R*(1.15+Math.random()*2.9),big=Math.random()<.28;
+    P.push({k:'d',x,y,z:R*.12,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.68,vz:R*(1.25+Math.random()*3.8),
+      t:0,life:2.1+Math.random()*2.6,s:(big?3.4:1.6)+Math.random()*(big?2.8:1.8),rot:Math.random()*TAU,vr:(Math.random()-.5)*25,
+      col:pick(['#292522','#39332d','#51483d','#24211e','#685644','#80705c']),shape:Math.floor(Math.random()*6),glow:Math.random()<.22,trail:big&&Math.random()<.7,tt:0,landed:false,bounced:false});
   }
   // --- گرد و خاک حلقه‌ای روی زمین ---
   for(let i=0,n=B.u?cnt(11*B.u*(mini?.4:1)):0;i<n;i++){
@@ -2315,7 +2329,7 @@ function updateParts(dt0){
   if(S.later&&S.later.length){
     for(const l of S.later)l.t-=dt0*BOOM_SLOW;
     const due=S.later.filter(l=>l.t<=0);
-    if(due.length){S.later=S.later.filter(l=>l.t>0);for(const l of due)addExplosion(l.x,l.y,l.max,l.r,0,l.type);}
+    if(due.length){S.later=S.later.filter(l=>l.t>0);for(const l of due)addExplosion(l.x,l.y,l.max,l.r,0,l.type,l.col);}
   }
   const P=S.parts;if(!P||!P.length)return;
   const G=520;let w=0;
@@ -2353,11 +2367,12 @@ function drawParts(c){
   const P=S.parts;if(!P||!P.length)return;
   const sp=fxSprites();
   const q=typeof renderQuality==='number'?renderQuality:0;
+  const particleStride=q>=3?4:q>=2?3:q===1?2:1;
   // ذره‌های بیرون از دید دوربین رسم نمی‌شوند.
   const vPad=140,vl=(-view.ox)/view.scale-MAP_MARGIN-vPad,vr=(view.cw-view.ox)/view.scale-MAP_MARGIN+vPad,vt=(-view.oy)/view.scale-MAP_MARGIN-vPad-60,vb=(view.ch-view.oy)/view.scale-MAP_MARGIN+vPad;
   c.save();
   // ۱) سایهٔ تکه‌ها و گرد و خاک روی زمین
-  for(const p of P){
+  for(let pi=0;pi<P.length;pi+=particleStride){const p=P[pi];
     if(p.t<0||p.x<vl||p.x>vr||p.y<vt||p.y>vb)continue;
     if(p.k==='d'){
       const a=Math.max(0,1-p.z/160)*.35*(p.landed?Math.min(1,(p.life-p.t)/.8):1);
@@ -2370,13 +2385,13 @@ function drawParts(c){
     }
   }
   // ۲) دود (زیر آتش؛ از تیره به روشن، با محو شدن آهسته)
-  for(const p of P){
+  for(let pi=0;pi<P.length;pi+=particleStride){const p=P[pi];
     if(p.k!=='sm'||p.t<0||p.x<vl||p.x>vr||p.y-p.z<vt||p.y-p.z>vb)continue;
     const u=p.t/p.life;
     const grow=1-Math.exp(-p.t*.9);
     const sz=p.size*(p.tiny?(1+p.t*p.grow):(.55+p.grow*grow*1.5+u*.35));
     const fadeIn=_sstep(0,p.tiny?.2:.9,p.t), fadeOut=Math.pow(1-u,p.tiny?1.2:1.5);
-    const a=p.peak*fadeIn*fadeOut;
+    const a=p.peak*fadeIn*fadeOut; // شفافیت دود یکنواخت و بدون چشمک‌زدن دوره‌ای
     if(a<.008)continue;
     const cool=_sstep(.04,.45,u);
     const px=p.x,py=p.y-p.z;
@@ -2386,13 +2401,21 @@ function drawParts(c){
     c.restore();
   }
   // ۳) تکه‌های ریز پرتابی
-  for(const p of P){
+  for(let pi=0;pi<P.length;pi+=particleStride){const p=P[pi];
     if(p.k!=='d'||p.t<0||p.x<vl||p.x>vr||p.y-p.z<vt||p.y-p.z>vb)continue;
     const fade=p.landed?Math.min(1,(p.life-p.t)/.7):1;
     c.globalAlpha=fade;
     c.save();c.translate(p.x,p.y-p.z);c.rotate(p.rot);
     c.fillStyle=p.col;
-    c.beginPath();c.moveTo(-p.s,-p.s*.5);c.lineTo(p.s*.9,-p.s*.7);c.lineTo(p.s,p.s*.5);c.lineTo(-p.s*.4,p.s*.8);c.closePath();c.fill();
+    const sh=p.shape|0, z=p.s;
+    c.beginPath();
+    if(sh===0){c.moveTo(-z,-z*.35);c.lineTo(z*.75,-z*.8);c.lineTo(z,.25*z);c.lineTo(-z*.25,z*.85);}
+    else if(sh===1){c.ellipse(0,0,z*.8,z*.42,0,0,Math.PI*2);}
+    else if(sh===2){c.moveTo(0,-z);c.lineTo(z*.65,0);c.lineTo(0,z);c.lineTo(-z*.65,0);}
+    else if(sh===3){c.rect(-z*.65,-z*.65,z*1.3,z*1.3);}
+    else if(sh===4){c.moveTo(-z,-z*.2);c.lineTo(-z*.25,-z*.8);c.lineTo(z,-z*.35);c.lineTo(z*.45,z*.7);c.lineTo(-z*.55,z*.55);}
+    else{c.moveTo(-z*.9,-z*.6);c.lineTo(z*.9,-z*.6);c.lineTo(z*.45,z*.6);c.lineTo(-z*.45,z*.6);}
+    c.closePath();c.fill();
     if(p.glow&&p.t<1.8){c.globalCompositeOperation='lighter';c.globalAlpha=fade*(1-p.t/1.8)*.9;c.fillStyle='#ff8a2a';c.fillRect(-p.s*.5,-p.s*.4,p.s,p.s*.8);}
     c.restore();
   }
@@ -2416,7 +2439,7 @@ function drawParts(c){
     const u=p.t/p.life,a=Math.pow(1-u,.8);
     const tx=p.x-p.vx*.035,ty=(p.y-p.z)-(p.vy*.035-p.vz*.035);
     c.globalAlpha=a;
-    {const PL=sp.PALS[p.pal||0],cc=u<.25+p.hot*.2?PL[0]:u<.6?PL[1]:PL[2];c.strokeStyle=`rgb(${cc[0]},${cc[1]},${cc[2]})`;}
+    {const PL=sp.PALS[p.pal||0],cc=u<.25+p.hot*.2?PL[0]:u<.6?PL[1]:PL[2];c.strokeStyle=p.teamCol||`rgb(${cc[0]},${cc[1]},${cc[2]})`;}
     c.lineWidth=p.w;c.beginPath();c.moveTo(tx,ty);c.lineTo(p.x,p.y-p.z);c.stroke();
   }
   // ۶) اخگرهای معلق
@@ -2435,7 +2458,7 @@ function fire(a,tg,dmg,kind,splash){
   sfx.shoot(kind,a.x,a.y,a.t&&a.t.id);
   if(kind!=='bomb')spawnTracers(a,tg,kind,mx,my);
   if(splash){
-    addExplosion(tg.x,tg.y,.8,splash*1.1,kind==='art'?.3:.05);
+    addExplosion(tg.x,tg.y,.8,splash*1.1,kind==='art'?.3:.05,0,TEAM_COL[a.team]);
     forEachUnitNear(tg.x,tg.y,splash+60,o=>{
       if(o===tg||o.team===a.team||o.t.air)return;
       if(Math.hypot(o.x-tg.x,o.y-tg.y)<splash+o.t.r){o.hp-=dmg*.6;if(o.hp<=0)die(o,a);}
@@ -2468,12 +2491,12 @@ function die(o,by){
   o.hp=0;
   if(o.tower){
     o.deadT=performance.now();
-    addExplosion(o.x,o.y,1.0,38);
+    addExplosion(o.x,o.y,1.0,38,0,0,TEAM_COL[o.team]);
     return;
   }
   if(o.hq){
     o.deadT=performance.now();
-    addExplosion(o.x,o.y,1.35,62);
+    addExplosion(o.x,o.y,1.35,62,0,0,TEAM_COL[o.team]);
     if(by&&!by.animal)rewardHQ(o,by.team);
     return;
   }
@@ -2489,16 +2512,39 @@ function die(o,by){
     const dur=2.4+seed*2.4;
     // مسیر سقوط متنوع: مستقیم، قوسی، مارپیچ، زیگزاگ
     S.fx.push({k:'crash',x1:o.x,y1:o.y,x2:land.x,y2:land.y,t:0,max:dur,seed,style,spin:(style===2?10:style===3?7:4.5)*(seed<.5?-1:1),col:TEAM_COL[o.team],unitId:o.t&&o.t.id});
-  }else addExplosion(o.x,o.y,.95,(o.t.id==='tank'?42:28)*2);
+  }else if(o.t.id==='soldier'||o.t.id==='flamer'||o.t.id==='sniper'){
+    // حذف انفجار برای پیاده‌نظام؛ به‌جای آن اثر افتادن غیرگرافیکی روی زمین
+    // فقط لکهٔ قرمزِ ثابت روی زمین؛ بدون دود، گردوخاک یا افکت افتادن.
+    S.scorch.push({x:o.x,y:o.y,r:o.t.id==='flamer'?15:12,t:0,seed:Math.random(),life:90,fall:true,redMark:true});
+    if(S.scorch.length>90)S.scorch.splice(0,S.scorch.length-90);
+  }else addExplosion(o.x,o.y,.95,(o.t.id==='tank'?42:28)*2,0,0,TEAM_COL[o.team]);
   if(o.team===0)S.stats.lost++; else if(!by||!by.animal)S.stats.killed++;
 }
-function shoot(u,tg){
+function shootCore(u,tg){
   const T=u.t;
   u.face=Math.atan2(tg.y-u.y,tg.x-u.x);
   if(u.cd>0)return;
   u.cd=T.cd; u.flash=.08;
   fire(u,tg,T.dmg*(u.up?2:1)*mult(T,tg)*(.9+Math.random()*.2)*(inWeather(u)?WEATHER_DAMAGE:1),T.fx,T.splash);
 }
+
+/* ---------- موتور محاسبات نبرد (Battle Compute Engine) ----------
+   این لایه مستقل، مسیرهای پرتکرار حرکت، جست‌وجوی محدوده‌ای و شلیک را متمرکز می‌کند.
+   موتور از شبکه مکانی تیم‌بندی‌شده استفاده می‌کند تا برای هر نیرو کل ارتش پیمایش نشود.
+   این نسخه در همان نخ اصلی اجرا می‌شود تا دسترسی مستقیم و امن به وضعیت بازی حفظ شود؛
+   انتقال کل وضعیت زنده بازی به Worker به بازنویسی معماری و همگام‌سازی جداگانه نیاز دارد.
+*/
+const BattleComputeEngine=Object.freeze({
+  name:'BattleComputeEngine', version:1,
+  rebuildSpatial:rebuildUnitSpatialCore,
+  forEachNear:forEachUnitNearCore,
+  move:stepTowardCore,
+  shoot:shootCore
+});
+function rebuildUnitSpatial(){return BattleComputeEngine.rebuildSpatial();}
+function forEachUnitNear(x,y,r,callback,teamFilter=-1){return BattleComputeEngine.forEachNear(x,y,r,callback,teamFilter);}
+function stepToward(u,gx,gy,dt){return BattleComputeEngine.move(u,gx,gy,dt);}
+function shoot(u,tg){return BattleComputeEngine.shoot(u,tg);}
 /* every unit: fight what it sees, otherwise keep marching to the enemy city */
 /* نقطه گشت دفاعی: نیروهای AI در حلقه‌ای با فاصله از مرکز شهر می‌چرخند. */
 const sortieActive=team=>team>0&&S.hq[team].sortie>0;
@@ -2560,6 +2606,21 @@ function enforceDefendRadius(u){
   if(stance!=='defend')return;
   /* بدون پرش: نیروها خودشان به سمت خانه برمی‌گردند (مقصد در updateUnit محدود می‌شود) */
 }
+/* محافظ مختصات: جلوگیری از ناپدید شدن مهره در صورت تولید مختصات نامعتبر
+   هنگام برخورد، جداسازی گروهی یا محاسبه مسیر. */
+function guardUnitCoordinates(u){
+  if(!Number.isFinite(u.x)||!Number.isFinite(u.y)){
+    u.x=Number.isFinite(u._safeX)?u._safeX:clamp(map.W*.5,8,map.W-8);
+    u.y=Number.isFinite(u._safeY)?u._safeY:clamp(map.H*.5,8,map.H-8);
+    u.target=null;
+    u._navGoalX=u._navGoalY=u._navPointX=u._navPointY=NaN;
+    u._navRefresh=0;
+    u._stuck=0;
+  }else{
+    u._safeX=u.x;u._safeY=u.y;
+  }
+  if(!Number.isFinite(u.face))u.face=0;
+}
 function updateUnit(u,dt){
   const T=u.t;
   if(S.time<15){u.target=null;u.order=null;return;}
@@ -2574,11 +2635,13 @@ function updateUnit(u,dt){
   const defend=(u.team===0?cfg.stance:(S.aiStance[u.team]||'defend'))==='defend';
   let tg=u.target,scanned=false;
   if(tg&&tg.hp<=0)tg=null;
-  if(tg&&defend&&distEdge(u,tg)>T.vision*2.2)tg=null;
+  if(tg&&defend&&distEdge(u,tg)>Math.max(T.vision*2.2,T.range))tg=null;
   // در دفاع، دشمنان نزدیک‌تر به خانه با فاصله زمانی کوتاه‌تری شناسایی می‌شوند.
   if((!tg&&u.rt<=0)||(tg&&u.rt<=0&&distEdge(u,tg)>T.range)){
     const armyLoad=S.units.length;
-    const scanDelay=armyLoad>=400?.38:armyLoad>=280?.32:armyLoad>=180?.25:(defend?.16:.28);
+    // در ارتش‌های بسیار بزرگ، جست‌وجوی هدف کمی پراکنده‌تر انجام می‌شود؛
+    // هدف فعلی تا زمان اسکن بعدی حفظ می‌شود و حرکت/تیراندازی قطع نمی‌شود.
+    const scanDelay=armyLoad>=1100?1.05:armyLoad>=900?.92:armyLoad>=600?.68:armyLoad>=400?.52:armyLoad>=280?.40:armyLoad>=180?.30:(defend?.16:.28);
     u.rt=scanDelay*(.82+Math.random()*.36);scanned=true;
     const n=findTarget(u);
     if(n&&(!defend||distEdge(u,n)<=Math.max(T.vision*2.2,T.range*3.2)))tg=n;
@@ -2718,6 +2781,8 @@ const DEFENSE_TYPES={
   mortar:{name:'خمپاره‌انداز',icon:'💥',cost:1550,hp:13200,range:330,dmg:58,cd:2.6,vsAir:0,gnd:1,fx:'art',splash:54,desc:'گلوله سنگین با انفجار منطقه‌ای'},
   flak:{name:'پدافند سنگین',icon:'🚀',cost:1400,hp:15000,range:260,dmg:23,cd:.42,vsAir:2.6,gnd:.18,fx:'aa',prefAir:true,desc:'شلیک سریع و قدرتمند علیه واحدهای هوایی'}
 };
+// برد شلیک ساختمان‌های دفاعی نیز دقیقاً نصف می‌شود؛ شعاع قلمرو ساخت‌وساز تغییری نمی‌کند.
+for(const defenseType of Object.values(DEFENSE_TYPES))defenseType.range*=.5;
 const TOWER_COST=DEFENSE_TYPES.cannon.cost, TOWER_HP=DEFENSE_TYPES.cannon.hp;
 const DEFENSE_LIMIT=5;
 const TOWER_TERRITORY_RADIUS=220;
@@ -2988,7 +3053,7 @@ function update(dt){
   const teamCounts=rebuildUnitSpatial();
   updateCommitment(teamCounts);
   intrusionClock-=dt;
-  if(intrusionClock<=0){intrusionClock=S.units.length>=400?.22:.16;updateIntrusions();updateAIFlags();}
+  if(intrusionClock<=0){intrusionClock=S.units.length>=1100?.48:S.units.length>=700?.34:S.units.length>=400?.24:.16;updateIntrusions();updateAIFlags();}
   for(let i=1;i<S.hq.length;i++){
     const h=S.hq[i];
     // وقتی جان خانه اصلی برای نخستین بار به کمتر از ۶۰٪ برسد، فقط یک بار کمک‌هزینه می‌گیرد.
@@ -3031,9 +3096,14 @@ function update(dt){
   }
   const U=S.units;
   updateTowers(dt);
-  for(const u of U)if(u.hp>0)updateUnit(u,dt);
+  for(const u of U)if(u.hp>0){
+    guardUnitCoordinates(u);
+    updateUnit(u,dt);
+    guardUnitCoordinates(u);
+  }
   updateWildlife(dt,S.time>=15);
-  if(U.length<350||((++separationToggle&1)===0))separate(U,dt>.02?.4:.25);
+  if(U.length<350||((++separationToggle&(U.length>=900?3:1))===0))separate(U,dt>.02?.4:.25);
+  for(const u of U)if(u.hp>0)guardUnitCoordinates(u);
   for(const h of S.hq){
     if(S.time<15||h.hp<=0)continue;
     h.cd-=dt;
@@ -3051,8 +3121,8 @@ function update(dt){
     if(h.hp>0||h.out)continue;
     h.out=true;
     if(h.team===0)continue;
-    for(const u of S.units)if(u.team===h.team&&u.hp>0){u.hp=0;S.stats.killed++;addExplosion(u.x,u.y,.6,20);}
-    for(const t of S.towers)if(t.team===h.team&&t.hp>0){t.hp=0;addExplosion(t.x,t.y,.8,30);}
+    for(const u of S.units)if(u.team===h.team&&u.hp>0){u.hp=0;S.stats.killed++;addExplosion(u.x,u.y,.6,20,0,0,TEAM_COL[u.team]);}
+    for(const t of S.towers)if(t.team===h.team&&t.hp>0){t.hp=0;addExplosion(t.x,t.y,.8,30,0,0,TEAM_COL[t.team]);}
     const prize=h.rewardTo==null?'':h.rewardTo===0?` ${fa(HQ_REWARD)} پول پاداش گرفتی!`:` بازیکن ${TEAM_NAME[h.rewardTo]} ${fa(HQ_REWARD)} پول پاداش گرفت.`;
     showTip(`شهر ${TEAM_NAME[h.team]} نابود شد!${prize}`,4500);
   }
@@ -3062,7 +3132,7 @@ function update(dt){
   for(const h of S.hq){if(h.alert>0)h.alert=Math.max(0,h.alert-dt);if(h.sortie>0)h.sortie=Math.max(0,h.sortie-dt);}
   for(const f of S.fx)f.t+=f.k==='boom'?dt*BOOM_SLOW:dt;
   updateParts(dt);
-  for(const f of S.fx)if(f.k==='crash'&&f.t>=f.max&&!f.done){f.done=true;addExplosion(f.x2,f.y2,.75,54);}
+  for(const f of S.fx)if(f.k==='crash'&&f.t>=f.max&&!f.done){f.done=true;addExplosion(f.x2,f.y2,.75,54,0,0,f.col);}
   S.fx=S.fx.filter(f=>f.t<f.max);
   {let k=0;for(const f of S.fx)if(f.k==='tr')k++;S.trN=k;}
   for(const p of S.pops)p.t+=dt;
@@ -3070,7 +3140,7 @@ function update(dt){
   for(const m of S.mk)m.t+=dt;
   S.mk=S.mk.filter(m=>m.t<m.max);
   for(const s of S.scorch)s.t+=dt;
-  S.scorch=S.scorch.filter(s=>s.t<15);
+  S.scorch=S.scorch.filter(s=>s.t<(s.life||15));
   let theirs=0;
   for(const u of S.units)if(u.team)theirs++;
   if(theirs>0)S.sawEmpty=false;
@@ -3460,7 +3530,7 @@ function drawSwayTrees(c,now){
   if(!map.swayList)return;
   const left=(-view.ox)/view.scale-MAP_MARGIN-60,right=(view.cw-view.ox)/view.scale-MAP_MARGIN+60;
   const top=(-view.oy)/view.scale-MAP_MARGIN-70,bottom=(view.ch-view.oy)/view.scale-MAP_MARGIN+60;
-  const cap=renderQuality===0?150:renderQuality===1?100:60;
+  const cap=renderQuality===0?150:renderQuality===1?90:renderQuality===2?48:24;
   let drawn=0;
   c.save();
   c.globalCompositeOperation='screen';
@@ -3501,8 +3571,18 @@ function drawVisibleTerrain(c){
   const bottom=clamp(((view.ch-view.oy)/view.scale)-MAP_MARGIN,0,map.H);
   const tx0=Math.floor(left/TERRAIN_TILE),ty0=Math.floor(top/TERRAIN_TILE);
   const tx1=Math.floor(Math.max(left,right-1)/TERRAIN_TILE),ty1=Math.floor(Math.max(top,bottom-1)/TERRAIN_TILE);
-  // وقتی نقشه کوچک‌نمایی شده، کاشی نیم‌رزولوشن کافی است؛ هزینهٔ رسم و حافظه تا ۴ برابر کمتر می‌شود.
-  const zs=view.scale*view.dpr,res=zs<=.26?.25:zs<=.5?.5:1, tsz=Math.round(TERRAIN_TILE*res);
+  // رزولوشن کاشی با زوم تطبیق داده می‌شود؛ نمای نزدیک جزئیات شارپ‌تری دارد.
+  const zs=view.scale*view.dpr;
+   // نزدیک‌نمایی: با بزرگ شدن تصویر، کاشی زمین با رزولوشن بالاتر ساخته می‌شود
+   // تا در نیمهٔ دوم زوم، بافت‌ها و لبهٔ جزئیات تار نشوند.
+   const armyNow=S&&S.units?S.units.length:0;
+   // کیفیت زمین نیز با بار واقعی و سطح جزئیات تطبیق می‌یابد.
+   const qualityCap=renderQuality>=3?1.15:renderQuality>=2?1.4:renderQuality===1?1.9:3.6;
+   const armyCap=armyNow>=900?1.8:armyNow>=650?2.1:armyNow>=400?2.6:3.6;
+   const maxTerrainRes=Math.min(qualityCap,armyCap);
+   const wantedRes=zs<=.26?.25:zs<=.5?.5:zs<=1?1:zs<=1.6?1.5:zs<=2.2?2:zs<=2.8?2.5:zs<=3.5?3.2:4.2;
+   const res=Math.min(maxTerrainRes,wantedRes);
+   const tsz=Math.round(TERRAIN_TILE*res);
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){
     const key=tx+','+ty+','+res, x=tx*TERRAIN_TILE,y=ty*TERRAIN_TILE;
     let tile=terrainTiles.get(key);
@@ -3667,8 +3747,7 @@ function respawnWP(p,first){
 function rebuildWeatherParticles(){
   weatherParticles.length=0;
   if(!map||!map.snowCells)return;
-  const q=typeof renderQuality==='number'?renderQuality:0,army=S&&S.units?S.units.length:0;
-  const k=q>=2?(army>=380?.28:.4):q===1?.62:1;
+  const k=1;
   const nSnow=Math.min(1500,Math.round(map.snowCells.length*1.5*k)),nRain=Math.min(1800,Math.round(map.rainCells.length*2.2*k));
   for(let n=0;n<nSnow+nRain;n++){
     const rain=n>=nSnow,z=Math.random();
@@ -3682,7 +3761,7 @@ function rebuildWeatherParticles(){
 }
 function updateWeatherParticles(dt,now){
   if(!map||!map.snowF)return;
-  const army=S&&S.units?S.units.length:0,sig=weatherCycle+'|'+renderQuality+'|'+(army>=380?2:army>=180?1:0);
+  const sig=weatherCycle+'|full-quality';
   if(weatherMapRef!==map||weatherSig!==sig){weatherMapRef=map;weatherSig=sig;rebuildWeatherParticles();}
   // باد پایه + تندبادهای دوره‌ای که برف را می‌چرخاند و باران را مایل‌تر می‌کند
   weatherWind=Math.sin(now*.22)*28+Math.sin(now*.53)*15+Math.sin(now*1.17)*8;
@@ -3721,7 +3800,7 @@ function drawWeatherMist(c,now,left,right,top,bottom){
     }
     map.wMist=l;
   }
-  const step=renderQuality>=2?2:1;
+  const step=renderQuality>=3?4:renderQuality>=2?3:renderQuality===1?2:1;
   c.save();
   for(let n=0;n<map.wMist.length;n+=step){
     const b=map.wMist[n];
@@ -4012,7 +4091,7 @@ function drawHQ(c,h){
     const dAge=h.deadT?(now-h.deadT)/1000:99;
     c.save();c.translate(h.x,h.y);
     drawHQTeamStar(c,col);
-    c.globalAlpha=.32;c.drawImage(ngnBaseSprite(h.team),-70,-49,140,110);c.globalAlpha=1;
+    c.globalAlpha=.32;c.fillStyle='rgba(0,0,0,.38)';c.beginPath();c.ellipse(5,39,78,27,-.04,0,NGN_TAU);c.fill();c.drawImage(ngnBaseSprite(h.team),-70,-49,140,110);c.globalAlpha=1;
     c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.arc(-4,-14,22,0,NGN_TAU);c.fill();c.beginPath();c.arc(18,10,12,0,NGN_TAU);c.fill();
     if(dAge<20)ngnFire(c,-6,-14,T,1.1);
     if(dAge<40)ngnSmoke(c,-6,-16,T,3,.35,26,5,.5);
@@ -4086,7 +4165,7 @@ function drawTower(c,t){
   c.save();c.translate(t.x,t.y);
   if(!dead&&hitAge<.35)c.translate(Math.sin(hitAge*80)*1.6*(1-hitAge/.35),0);
   if(born<.9){const s=1+.14*Math.sin(born/.9*Math.PI);c.scale(s,s);}
-  c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.arc(3,3,19,0,NGN_TAU);c.fill();
+  c.fillStyle='rgba(0,0,0,.38)';c.beginPath();c.ellipse(5,7,23,17,-.12,0,NGN_TAU);c.fill();c.fillStyle='rgba(0,0,0,.16)';c.beginPath();c.arc(3,3,17,0,NGN_TAU);c.fill();
   c.save();c.scale(.5,.5);
   c.strokeStyle='#c9b37a';c.lineWidth=9;c.lineCap='round';c.setLineDash([13,4]);c.beginPath();c.arc(0,0,43,0,NGN_TAU);c.stroke();c.setLineDash([]);
   c.fillStyle='#7d8471';c.strokeStyle='#565e4c';c.lineWidth=2;c.beginPath();c.arc(0,0,34,0,NGN_TAU);c.fill();c.stroke();
@@ -4142,11 +4221,11 @@ function drawUnitX(c,u,anim,bake){
   const bob=bake?0:T.air?Math.sin(anim*8+u.id)*1.8:Math.sin(anim*10+u.id)*.45;
   if(bake){/* فقط بدنه؛ سایه و جان جداگانه و زنده رسم می‌شوند */}
   else if(T.air){
-    c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(u.x+4,u.y+9,T.r*.9,T.r*.55,0,0,7);c.fill();
+    c.fillStyle='rgba(0,0,0,.32)';c.beginPath();c.ellipse(u.x+7,u.y+12,T.r*1.18,T.r*.72,0,0,7);c.fill();
     c.translate(u.x,u.y-5+bob);
   }else{
     c.translate(u.x,u.y+bob);
-    c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(1,2,T.r,T.r*.8,0,0,7);c.fill();
+    c.fillStyle='rgba(0,0,0,.34)';c.beginPath();c.ellipse(3,4,T.r*1.28,T.r*.92,0,0,7);c.fill();c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.ellipse(1,2,T.r*.92,T.r*.62,0,0,7);c.fill();
   }
   c.rotate(u.face);
   c.lineWidth=1.4;c.strokeStyle=dk;c.fillStyle=col;
@@ -4355,12 +4434,16 @@ function drawUnitX(c,u,anim,bake){
   }
 }
 /* ---- حافظه تصویر مهره‌ها: همان نقاشی اصلی یک بار ساخته و بارها استفاده می‌شود ---- */
-const SPRITE_FROM=90, UNIT_BOX=46, UNIT_CACHE_PIXELS=5e6;
+const SPRITE_FROM=90, UNIT_BOX=46, UNIT_CACHE_PIXELS=6e6;
 const unitSprites=new Map();
 let unitSpritePixels=0,unitBakeLeft=0,unitSpriteRes=1;
 function beginUnitSprites(){
-  unitBakeLeft=30;
-  const want=Math.min(3.2,Math.max(.5,view.scale*view.dpr));
+  const army=S&&S.units?S.units.length:0;
+  unitBakeLeft=army>=900?36:army>=400?48:30;
+  const armyNow=S&&S.units?S.units.length:0;
+  const spriteCap=armyNow>=900?2.2:armyNow>=600?2.7:3.6;
+  const qualityScale=renderQuality>=3?.62:renderQuality>=2?.74:renderQuality===1?.86:1;
+  const want=Math.min(spriteCap,Math.max(.5,view.scale*view.dpr*qualityScale));
   unitSpriteRes=Math.pow(1.25,Math.ceil(Math.log(want)/Math.log(1.25)-1e-6));
 }
 function drawUnitCached(c,u,anim){
@@ -4384,8 +4467,9 @@ function drawUnitCached(c,u,anim){
   const res=unitSpriteRes;
   const key=id+'|'+u.team+'|'+TEAM_COL[u.team]+'|'+res.toFixed(2)+'|'+rl+flash+moving+'|'+walk+'|'+spin+'|'+blink;
   let s=unitSprites.get(key);
+  if(s&&(!s.width||!s.height)){unitSprites.delete(key);s=null;}
   if(!s){
-    if(unitBakeLeft<=0){drawUnit(c,u,anim);return;}
+    if(unitBakeLeft<=0){if(S.units.length>=700)drawUnitLite(c,u);else drawUnit(c,u,anim);return;}
     unitBakeLeft--;
     s=document.createElement('canvas');s.width=s.height=Math.ceil(UNIT_BOX*2*res);
     const g=s.getContext('2d');g.scale(res,res);g.translate(UNIT_BOX,UNIT_BOX);
@@ -4404,9 +4488,15 @@ function drawUnitCached(c,u,anim){
   c.fillStyle=air?'rgba(0,0,0,.2)':'rgba(0,0,0,.25)';c.beginPath();
   if(air)c.ellipse(u.x+4,u.y+9,T.r*.9,T.r*.55,0,0,7);else c.ellipse(u.x+1,u.y+bob+2,T.r,T.r*.8,0,0,7);
   if(S.units.length<500)c.fill();
-  const x=u.x,y=u.y+(air?-5+bob:bob),cs=Math.cos(u.face),sn=Math.sin(u.face),k=view.dpr*view.scale;
+  const x=u.x,y=u.y+(air?-5+bob:bob),face=Number.isFinite(u.face)?u.face:0,cs=Math.cos(face),sn=Math.sin(face),k=view.dpr*view.scale;
   c.setTransform(k*cs,k*sn,-k*sn,k*cs,view.dpr*view.ox+k*(x+MAP_MARGIN),view.dpr*view.oy+k*(y+MAP_MARGIN));
-  c.drawImage(s,-UNIT_BOX,-UNIT_BOX,s.width/res,s.height/res);
+  try{
+    if(s&&s.width&&s.height)c.drawImage(s,-UNIT_BOX,-UNIT_BOX,s.width/res,s.height/res);
+    else drawUnit(c,u,anim);
+  }catch(err){
+    c.setTransform(k,0,0,k,view.dpr*view.ox+k*MAP_MARGIN,view.dpr*view.oy+k*MAP_MARGIN);
+    drawUnit(c,u,anim);
+  }
   c.setTransform(k,0,0,k,view.dpr*view.ox+k*MAP_MARGIN,view.dpr*view.oy+k*MAP_MARGIN);
   if(u.hp<u.max){
     const bw=T.r*2+4,bx=u.x-bw/2,by=u.y+(air?-5:0)-T.r-8,f=u.hp/u.max;
@@ -4497,26 +4587,48 @@ function drawBlastStyle(c,f,rgb,PL){
   }
   c.globalAlpha=1;
 }
-function drawFx(c){
+function drawGroundMarks(c){
   const m=200,vl=-view.ox/view.scale-MAP_MARGIN-m,vr=(view.cw-view.ox)/view.scale-MAP_MARGIN+m,vt=-view.oy/view.scale-MAP_MARGIN-m,vb=(view.ch-view.oy)/view.scale-MAP_MARGIN+m;
   const seen=(x,y)=>x>vl&&x<vr&&y>vt&&y<vb;
-  // لکهٔ سوختگی روی زمین: پس از پایان دود باقی می‌ماند و در ثانیهٔ پانزدهم محو می‌شود.
+  // لکهٔ زمین؛ اثر افتادن سربازها ماندگاری بیشتری دارد و غیرگرافیکی است.
   for(const s of S.scorch){
     if(!seen(s.x,s.y))continue;
-    const age=s.t, fade=age<12?1:Math.max(0,(15-age)/3);
+    const life=s.life||15, hold=s.fall?life*.4:12;
+    const age=s.t, fade=age<hold?1:(()=>{const u=Math.max(0,Math.min(1,(age-hold)/(life-hold)));return 1-u*u*(3-2*u);})();
     const pulse=.94+.06*Math.sin((s.seed||0)*20+age*2);
     const rx=s.r*1.35*pulse, ry=s.r*.58*pulse;
     c.save();
     c.translate(s.x,s.y);
     c.rotate((s.seed||0)*Math.PI);
     c.globalAlpha=fade;
-    c.drawImage(scorchSprite(),-rx,-ry,rx*2,ry*2);
+    if(s.redMark){
+      // لکهٔ قرمزِ کاملاً زمینی و غیرگرافیکی؛ بدون ذرات یا مه.
+      c.fillStyle='#c90020';
+      c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.fill();
+      c.fillStyle='#ef233c';
+      for(let i=0;i<7;i++){
+        const a=i*2.399+(s.seed||0)*5, rr=.38+.25*Math.sin(i*3.1+(s.seed||0)*9);
+        c.beginPath();c.ellipse(Math.cos(a)*rx*.48,Math.sin(a)*ry*.42, s.r*(.13+.035*(i%3)),s.r*(.07+.025*(i%2)),a,0,Math.PI*2);c.fill();
+      }
+      c.globalAlpha=fade*.45;c.strokeStyle='#ff5364';c.lineWidth=1.2;
+      c.beginPath();c.ellipse(0,0,rx*.78,ry*.72,0,0,Math.PI*2);c.stroke();
+    }else c.drawImage(scorchSprite(),-rx,-ry,rx*2,ry*2);
     c.restore();
   }
 
-  for(const f of S.fx){
+}
+function drawFx(c){
+  const m=200,vl=-view.ox/view.scale-MAP_MARGIN-m,vr=(view.cw-view.ox)/view.scale-MAP_MARGIN+m,vt=-view.oy/view.scale-MAP_MARGIN-m,vb=(view.ch-view.oy)/view.scale-MAP_MARGIN+m;
+  const seen=(x,y)=>x>vl&&x<vr&&y>vt&&y<vb;
+
+  const fxStride=renderQuality>=3?3:renderQuality>=2?2:1;
+  const fxStart=Math.max(0,S.fx.length-(renderQuality>=3?150:renderQuality>=2?260:renderQuality===1?420:700));
+  for(let fi=fxStart;fi<S.fx.length;fi+=fxStride){
+    const f=S.fx[fi];
     const p=Math.min(1,f.t/f.max);
-    if(f.k==='crash'){
+    if(f.k==='unitFall'){
+      // افکت افتادن حذف شده؛ فقط لکهٔ قرمز روی زمین باقی می‌ماند.
+    }else if(f.k==='crash'){
       const style=f.style|0, seed=f.seed||0;
       let q=p*p;
       if(style===1)q=p*p*(1.15-.15*p); // قوسی
@@ -4664,7 +4776,12 @@ function drawFx(c){
         const GR=R*(1.9+I*.5);c.globalAlpha=Math.min(1,gl*I);c.drawImage(B.glow,f.x-GR,f.y-GR*.62,GR*2,GR*1.24);
       }
       if(f.ty===3&&t<.8){c.globalAlpha=1-t/.8;c.strokeStyle='#bfe6ff';c.lineWidth=2;c.beginPath();c.ellipse(f.x,f.y,R*(.3+t*2.4),R*(.3+t*2.4)*.6,0,0,6.283);c.stroke();}
+      // موج فشار نرم و نامنظم؛ حلقه‌ها با شتاب اولیه و سپس آرام‌شدن محو می‌شوند.
+      {const u=Math.min(1,t/1.35),e=1-Math.pow(1-u,2.4),a=(1-u)*.42,wr=R*(.34+e*2.35);
+       if(a>.005){c.globalCompositeOperation='source-over';c.globalAlpha=a;c.strokeStyle='#ffe2ad';c.lineWidth=Math.max(1.1,R*.055*(1-u));c.beginPath();
+        for(let i=0;i<=48;i++){const ang=i/48*Math.PI*2,irr=1+.035*Math.sin(ang*5+f.seed*8)+.018*Math.sin(ang*9-f.seed*4),px=f.x+Math.cos(ang)*wr*irr,py=f.y+Math.sin(ang)*wr*.6*irr;i?c.lineTo(px,py):c.moveTo(px,py);}c.closePath();c.stroke();}}
       drawBlastStyle(c,f,rgb,PL);
+      {const tint=f.col||'#ffad55',u=Math.min(1,t/1.05),fade=(1-u)*.98;c.globalAlpha=fade*.55;c.strokeStyle=tint;c.shadowColor=tint;c.shadowBlur=18;c.lineWidth=Math.max(2.5,5.5*(1-u));c.beginPath();c.ellipse(f.x,f.y,R*(.22+u*1.35),R*(.13+u*.82),0,0,6.283);c.stroke();c.shadowBlur=0;c.globalAlpha=fade*.28;c.fillStyle=tint;c.beginPath();c.ellipse(f.x,f.y,R*(.3+u*.7),R*(.18+u*.42),0,0,6.283);c.fill();}
       c.restore();
     }
   }
@@ -4684,26 +4801,42 @@ function drawPops(c){
 }
 let cachedDrawOrder=[],drawOrderFrame=-1;
 let renderQuality=0,fpsEstimate=60,fpsWindowStart=0,fpsWindowFrames=0;
+let adaptiveDprLast=0,qualityHoldUntil=0;
+function adaptiveRenderDpr(armySize,fps=60){
+  // رزولوشن پویای واقعی: با دور شدن دوربین و سنگین شدن نبرد، پیکسل‌های پردازشی کم می‌شوند.
+  // با نزدیک شدن دوربین، وضوح بالا می‌رود؛ اما سقف بار اجازه نمی‌دهد رندر باعث قفل شدن بازی شود.
+  const native=Math.min(2.5,Math.max(1,window.devicePixelRatio||1));
+  const z=clamp((view.scale/(view.baseScale||1)-1)/7.6,0,1);
+  const zoomFactor=.76+.24*Math.pow(z,.72);
+  let loadCap=armySize>=1000?.58:armySize>=900?.64:armySize>=700?.72:armySize>=500?.81:armySize>=300?.89:armySize>=150?.95:1;
+  const fpsCap=fps<18?.66:fps<22?.74:fps<26?.82:fps<30?.89:fps<36?.95:1;
+  loadCap*=fpsCap;
+  return Math.max(.55,Math.min(native,native*zoomFactor,native*loadCap));
+}
+function syncAdaptiveResolution(){
+  if(!view.cw||!view.ch||!view.baseScale)return;
+  const army=S&&S.units?S.units.length:0;
+  const next=adaptiveRenderDpr(army,fpsEstimate);
+  if(Math.abs(next-view.dpr)<.045)return;
+  view.dpr=next;
+  cv.width=Math.max(1,Math.round(view.cw*view.dpr));
+  cv.height=Math.max(1,Math.round(view.ch*view.dpr));
+  terrainLayerKey=null;
+}
 function sampleRenderPerformance(ts){
   fpsWindowFrames++;
   if(!fpsWindowStart)fpsWindowStart=ts;
   const elapsed=ts-fpsWindowStart;
-  if(elapsed<500)return;
+  if(elapsed<650)return;
   const instant=fpsWindowFrames*1000/Math.max(1,elapsed);
-  fpsEstimate=fpsEstimate*.55+instant*.45;
-  // در افت فریم یا ارتش بسیار بزرگ، فقط کیفیت ترسیم پایین می‌آید؛ منطق بازی دست‌نخورده می‌ماند.
-  const armySize=S&&S.units?S.units.length:0;
-  const loadTier=armySize>=380?2:armySize>=180?1:0;
-  // وضوح بوم نقشه با افزایش ارتش به‌صورت زنده پایین می‌آید؛ بدون تغییر اندازه نمای نقشه.
-  const targetDpr=Math.min(window.devicePixelRatio||1,loadTier===2?1.0:loadTier===1?1.15:1.35);
-  if(Math.abs(view.dpr-targetDpr)>.02&&view.cw>0&&view.ch>0){
-    view.dpr=targetDpr;
-    cv.width=Math.round(view.cw*view.dpr);cv.height=Math.round(view.ch*view.dpr);
-  }
-  if(fpsEstimate<38||loadTier===2)renderQuality=2;
-  else if(fpsEstimate<50||loadTier===1)renderQuality=Math.max(renderQuality,1);
-  else if(fpsEstimate>56)renderQuality=0;
-  else if(fpsEstimate>50)renderQuality=Math.min(renderQuality,1);
+  fpsEstimate=fpsEstimate*.62+instant*.38;
+  const army=S&&S.units?S.units.length:0;
+  // سطح پایه متناسب با تعداد مهره‌هاست؛ افت فریم واقعی یک یا دو سطح دیگر کم می‌کند.
+  const loadQuality=army>=900?1:army>=650?1:army>=400?0:0;
+  const fpsQuality=fpsEstimate<18?3:fpsEstimate<23?2:fpsEstimate<29?1:0;
+  const wanted=Math.max(loadQuality,fpsQuality);
+  if(wanted>renderQuality){renderQuality=wanted;qualityHoldUntil=ts+900;}
+  else if(wanted<renderQuality&&ts>qualityHoldUntil){renderQuality=Math.max(wanted,renderQuality-1);qualityHoldUntil=ts+1400;}
   fpsWindowFrames=0;fpsWindowStart=ts;
 }
 function drawPlayerFlag(c,now){
@@ -4728,17 +4861,16 @@ function draw(){
   blitTerrainLayer(c);
   c.save();c.translate(MAP_MARGIN,MAP_MARGIN);
   const nowSec=performance.now()/1000;
-  // انیمیشن آب همیشه روشن است؛ فقط تراکم جزئیات آن با افت عملکرد کاهش می‌یابد.
-  const lite=S.units.length>=350;
-  if(!lite)drawWaterFx(c,nowSec);
+  // کیفیت حداکثری: افکت آب، کوه، درخت و آب‌وهوا حتی با ارتش بزرگ حفظ می‌شود.
+  drawWaterFx(c,nowSec);
   drawSwayTrees(c,nowSec);
-  if(!lite)drawMountainFx(c,nowSec);
+  drawMountainFx(c,nowSec);
   drawWeatherShade(c);
   const weatherDt=Math.min(.06,nowSec-weatherLast||0);
   weatherLast=nowSec;
-  // برف و باران در تمام سطوح کیفیت نمایش داده می‌شوند؛ کیفیت پایین فقط تراکم را کم می‌کند.
-  if(!lite){updateWeatherParticles(weatherDt,nowSec);drawWeatherParticles(c,nowSec);drawRainSplash(c,nowSec);}
+  updateWeatherParticles(weatherDt,nowSec);drawWeatherParticles(c,nowSec);drawRainSplash(c,nowSec);
   if(renderQuality===0)drawLightning(c,nowSec);
+  drawGroundMarks(c); // لکه‌ها روی لایه زمین؛ همه مهره‌ها از روی آن عبور می‌کنند.
   for(const h of S.hq)drawHQ(c,h);
   if(S.phase==='battle'&&S.time<15){
     const h=S.hq[0], pulse=.82+Math.sin(performance.now()/115)*.18;
@@ -4755,9 +4887,10 @@ function draw(){
     const t=(-view.oy)/view.scale-MAP_MARGIN-60,bt=(view.ch-view.oy)/view.scale-MAP_MARGIN+60;
     for(const a of S.animals)if(a.x>l&&a.x<r&&a.y>t&&a.y<bt)drawAnimal(c,a);
   }
-  if(drawOrderFrame!==((frameN/4)|0)||cachedDrawOrder.length!==S.units.length){
+  const orderStride=S.units.length>=1100?30:S.units.length>=900?20:S.units.length>=400?10:4;
+  if(drawOrderFrame!==((frameN/orderStride)|0)||cachedDrawOrder.length!==S.units.length){
     cachedDrawOrder=S.units.slice().sort((a,b)=>(Number(!!a.t.air)-Number(!!b.t.air))||a.y-b.y);
-    drawOrderFrame=(frameN/4)|0;
+    drawOrderFrame=(frameN/orderStride)|0;
   }
   const ordered=cachedDrawOrder;
   // نیروهای خارج از محدودهٔ دید دوربین رسم نمی‌شوند؛ در ارتش‌های بزرگ هزینهٔ ترسیم کمتر می‌شود.
@@ -4767,10 +4900,11 @@ function draw(){
   const visibleTop=(-view.oy)/view.scale-MAP_MARGIN-viewPad;
   const visibleBottom=(view.ch-view.oy)/view.scale-MAP_MARGIN+viewPad;
   let airLayer=false,onScreen=0;
-  for(const u of ordered)if(u.x>=visibleLeft&&u.x<=visibleRight&&u.y>=visibleTop&&u.y<=visibleBottom)onScreen++;
+  for(const u of ordered)if(Number.isFinite(u.x)&&Number.isFinite(u.y)&&u.x>=visibleLeft&&u.x<=visibleRight&&u.y>=visibleTop&&u.y<=visibleBottom)onScreen++;
   const useSprites=onScreen>=SPRITE_FROM;
   if(useSprites)beginUnitSprites();
   for(const u of ordered){
+    if(!Number.isFinite(u.x)||!Number.isFinite(u.y))continue;
     if(u.x<visibleLeft||u.x>visibleRight||u.y<visibleTop||u.y>visibleBottom)continue;
     if(!airLayer&&u.t.air){drawFx(c);airLayer=true;}
     if(useSprites)drawUnitCached(c,u,anim);else drawUnit(c,u,anim);
@@ -4787,7 +4921,7 @@ function measure(){
   const hadView=!!view.fitted;
   const prevScale=view.scale,prevOx=view.ox,prevOy=view.oy;
   const armyLoad=S&&S.units?S.units.length:0;
-  view.dpr=Math.min(window.devicePixelRatio||1,armyLoad>=350?1.0:armyLoad>=180?1.15:1.35);
+  view.dpr=adaptiveRenderDpr(armyLoad,fpsEstimate);
   view.cw=r.width;view.ch=r.height;
   cv.width=Math.round(r.width*view.dpr);cv.height=Math.round(r.height*view.dpr);
   if(!map)return;
@@ -4795,13 +4929,14 @@ function measure(){
   if(r.width<20||r.height<20){view.fitted=false;return;}
   // نقشه‌ای که پیش از آماده شدن صفحه ساخته شده، یک بار با اندازه درست ساخته می‌شود.
   if(map.unsized&&S&&S.phase==='setup'&&!cfg.homeSelected&&stageReady(r)){newMap(cfg.seed);return;}
-  const untouched=hadView&&Math.abs(prevScale-view.baseScale*FAR_ZOOM)<1e-6;
-  const pad=6;
-  view.baseScale=Math.min((view.cw-pad*2)/(map.W/MAP_X+MAP_MARGIN*2),(view.ch-pad*2)/(map.H/MAP_X+MAP_MARGIN*2))*(16/9)*1.16; // نمای پیش‌فرض کمی نزدیک‌تر، بدون تغییر هندسه نقشه
+  const untouched=hadView&&Math.abs(prevScale-view.baseScale*CAMERA_LEVELS[0])<1e-6;
+  const pad=8;
+  // کمترین زوم دقیقاً به اندازه‌ای است که کل نقشه دیده شود؛ فضای سیاه حاشیه در محاسبه زوم دخالت ندارد.
+  view.baseScale=Math.min((view.cw-pad*2)/Math.max(1,map.W),(view.ch-pad*2)/Math.max(1,map.H));
   if(!hadView||untouched){
-    view.scale=view.baseScale*FAR_ZOOM;
-    view.ox=(view.cw-cameraW()*view.scale)/2;
-    view.oy=(view.ch-cameraH()*view.scale)/2;
+    view.scale=view.baseScale*CAMERA_LEVELS[0];
+    view.ox=view.cw/2-(map.W/2+MAP_MARGIN)*view.scale;
+    view.oy=view.ch/2-(map.H/2+MAP_MARGIN)*view.scale;
     view.fitted=true;
   }else{
     view.scale=prevScale||view.baseScale;
@@ -4811,28 +4946,24 @@ function measure(){
 }
 new ResizeObserver(measure).observe(stage);
 /* زوم و جابه‌جایی نقشه با دکمه، چرخ ماوس، کشیدن انگشت و pinch */
-const FAR_ZOOM=.55;
+const CAMERA_LEVELS=Array.from({length:30},(_,i)=>Math.pow(8.6,i/29)); // ۳۰ پله؛ دورترین=نمای کامل نقشه، نزدیک‌ترین=۲ برابر نزدیک‌تر از قبل
 function clampView(){
   const minX=Math.min(0,view.cw-cameraW()*view.scale), minY=Math.min(0,view.ch-cameraH()*view.scale);
   view.ox=clamp(view.ox,minX,Math.max(0,(view.cw-cameraW()*view.scale)/2));
   view.oy=clamp(view.oy,minY,Math.max(0,(view.ch-cameraH()*view.scale)/2));
 }
-function zoomAt(factor,x=view.cw/2,y=view.ch/2){
-  const old=view.scale;view.scale=clamp(view.scale*factor,view.baseScale*FAR_ZOOM,view.baseScale*4.3);
-  const k=view.scale/old;view.ox=x-(x-view.ox)*k;view.oy=y-(y-view.oy)*k;clampView();
-}
-function setCameraMode(mode){
+function cameraLevelIndex(){let best=0,dist=Infinity;CAMERA_LEVELS.forEach((v,i)=>{const d=Math.abs(view.scale/view.baseScale-v);if(d<dist){dist=d;best=i;}});return best;}
+function applyCameraLevel(index,x=view.cw/2,y=view.ch/2){
   if(!view.baseScale||!view.cw||!view.ch)return;
-  const target=mode==='near'?view.baseScale*4.3:view.baseScale*FAR_ZOOM;
-  const x=view.cw/2,y=view.ch/2,old=view.scale,k=target/old;
-  view.scale=target;view.ox=x-(x-view.ox)*k;view.oy=y-(y-view.oy)*k;
-  clampView();
-  $('#zoomIn').setAttribute('aria-pressed',mode==='near'?'true':'false');
-  $('#zoomOut').setAttribute('aria-pressed',mode==='far'?'true':'false');
+  index=clamp(index,0,CAMERA_LEVELS.length-1);const old=view.scale,target=view.baseScale*CAMERA_LEVELS[index],k=target/old;
+  view.scale=target;view.ox=x-(x-view.ox)*k;view.oy=y-(y-view.oy)*k;clampView();
+  $('#zoomIn').setAttribute('aria-pressed',index===CAMERA_LEVELS.length-1?'true':'false');$('#zoomOut').setAttribute('aria-pressed',index===0?'true':'false');
 }
-$('#zoomIn').addEventListener('click',()=>setCameraMode('near'));
-$('#zoomOut').addEventListener('click',()=>setCameraMode('far'));
-$('#zoomReset').addEventListener('click',()=>{hqCameraFocus=false;hqPreviousView=null;$('#hqAttackIndicator').setAttribute('aria-pressed','false');view.scale=view.baseScale*FAR_ZOOM;view.ox=(view.cw-cameraW()*view.scale)/2;view.oy=(view.ch-cameraH()*view.scale)/2;$('#zoomIn').setAttribute('aria-pressed','false');$('#zoomOut').setAttribute('aria-pressed','true');});
+function zoomAt(factor,x=view.cw/2,y=view.ch/2){const i=cameraLevelIndex();applyCameraLevel(i+(factor>1.015?1:factor<.985?-1:0),x,y);}
+function setCameraMode(mode){applyCameraLevel(mode==='near'?2:mode==='mid'?1:0);}
+$('#zoomIn').addEventListener('click',()=>{hqCameraFocus=false;hqPreviousView=null;$('#hqAttackIndicator').setAttribute('aria-pressed','false');applyCameraLevel(cameraLevelIndex()+1);});
+$('#zoomOut').addEventListener('click',()=>{hqCameraFocus=false;hqPreviousView=null;$('#hqAttackIndicator').setAttribute('aria-pressed','false');applyCameraLevel(cameraLevelIndex()-1);});
+$('#zoomReset').addEventListener('click',()=>{hqCameraFocus=false;hqPreviousView=null;$('#hqAttackIndicator').setAttribute('aria-pressed','false');applyCameraLevel(0);});
 let hqCameraFocus=false,hqPreviousView=null;
 function toggleHQCamera(){
   if(!map||!S||!S.hq||!S.hq[0])return;
@@ -4846,13 +4977,13 @@ function toggleHQCamera(){
   hqPreviousView={scale:view.scale,ox:view.ox,oy:view.oy};
   hqCameraFocus=true;
   const h=S.hq[0];
-  view.scale=clamp(Math.max(view.scale,view.baseScale*2.7),view.baseScale,view.baseScale*4.3);
+  view.scale=view.baseScale*CAMERA_LEVELS[CAMERA_LEVELS.length-1];
   view.ox=view.cw/2-(h.x+MAP_MARGIN)*view.scale;
   view.oy=view.ch/2-(h.y+MAP_MARGIN)*view.scale;
   clampView();
   btn.setAttribute('aria-pressed','true');
 }
-$('#hqAttackIndicator').addEventListener('click',toggleHQCamera);
+// نشانگر هشدار فقط وضعیت را نشان می‌دهد و دوربین را جابه‌جا نمی‌کند.
 
 stage.addEventListener('wheel',e=>{if(e.target.closest('#end'))return;e.preventDefault();const r=stage.getBoundingClientRect();zoomAt(e.deltaY<0?1.12:.89,e.clientX-r.left,e.clientY-r.top);},{passive:false});
 const pointers=new Map();let panStart=null,pinchStart=0,pinchScale=1;
@@ -5112,7 +5243,7 @@ function updateHUD(){
   if(!S)return;
   let a=0,b=0;
   for(const u of S.units){if(u.hp<=0)continue;if(u.team)b++;else a++;}
-  const attackWarn=$('#hqAttackIndicator');if(attackWarn){attackWarn.hidden=!(S.hq[0]&&S.hq[0].alert>0)&&!hqCameraFocus;attackWarn.setAttribute('aria-pressed',hqCameraFocus?'true':'false');attackWarn.title=hqCameraFocus?'بازگشت به نمای قبلی':'رفتن به خانه اصلی مورد حمله';}
+  const attackWarn=$('#hqAttackIndicator');if(attackWarn){attackWarn.hidden=!(S.hq[0]&&S.hq[0].alert>0)&&!hqCameraFocus;attackWarn.setAttribute('aria-pressed',hqCameraFocus?'true':'false');attackWarn.title='هشدار حمله به خانه اصلی';}
   $('#hu0').textContent=fa(a);
   $('#hu1').textContent=fa(b);
   $('#hb0').style.width=(S.hq[0].hp/S.hq[0].max*100)+'%';
@@ -5150,15 +5281,18 @@ function updateHUD(){
 
 /* ---------- main loop ---------- */
 let last=0,frameN=0,lastRender=0,simAccumulator=0;
-const SIM_STEP=1/60,MAX_SIM_STEPS=12,MAX_RENDER_FPS=60,RENDER_INTERVAL=1000/MAX_RENDER_FPS;
+const BATTLE_ENGINE_ACTIVE=true;
+const SIM_STEP=1/60,MAX_SIM_STEPS=12;
 function frame(ts){
   requestAnimationFrame(frame);
   const dt=Math.min(.25,(ts-last)/1000||0);last=ts;
   if(S&&S.phase==='battle'&&!cfg.paused&&!S.over){
     // شبیه‌سازی با گام ثابت ۶۰ هرتز؛ افت فریم باعث کند شدن زمان بازی نمی‌شود.
     // ارتش بزرگ: محاسبه با گام ۳۰ هرتز و حداکثر چند گام در هر فریم تا گوشی عقب نیفتد.
-    const heavy=S.units.length>=220, step=heavy?SIM_STEP*2:SIM_STEP;
-    const maxSteps=S.units.length>=350?Math.ceil(cfg.speed||1):heavy?Math.ceil(2*(cfg.speed||1)):MAX_SIM_STEPS;
+    const armyCount=S.units.length;
+    const heavy=armyCount>=220, veryHeavy=armyCount>=900;
+    const step=heavy?SIM_STEP*2:SIM_STEP;
+    const maxSteps=armyCount>=350?Math.ceil(2*(cfg.speed||1)):heavy?Math.ceil(2*(cfg.speed||1)):MAX_SIM_STEPS;
     simAccumulator=Math.min(step*maxSteps,simAccumulator+dt*(cfg.speed||1));
     let steps=0;
     while(simAccumulator>=step-1e-4&&steps<maxSteps&&S&&S.phase==='battle'&&!S.over){
@@ -5172,11 +5306,18 @@ function frame(ts){
     else if(S&&S.phase==='setup'){sfx.update(null);updateWildlife(dt,false);}
     else if(S&&S.phase==='over'){sfx.update(null);for(const f of S.fx)f.t+=f.k==='boom'?dt*BOOM_SLOW:dt;S.fx=S.fx.filter(f=>f.t<f.max);updateParts(dt);}
   }
-  // سقف رسم روی ۶۰ فریم؛ نرخ بالاتر نمایشگر بار اضافه ایجاد نمی‌کند.
-  if(ts-lastRender<RENDER_INTERVAL-.5)return;
+  // نرخ رسم متناسب با بار ارتش تنظیم می‌شود؛ در ۹۰۰ مهره سقف ۳۰ فریم
+  // از صف شدن کارهای Canvas جلوگیری می‌کند، بدون پایین آوردن وضوح تصویر.
+  const armyForRender=S&&S.units?S.units.length:0;
+  const wantedFps=armyForRender>=900?30:armyForRender>=600?36:armyForRender>=350?45:60;
+  // اگر دستگاه واقعاً زیر نرخ هدف افت کرد، نرخ رسم خودکار به بازهٔ پایدارتر می‌رود.
+  const renderFps=fpsEstimate<17?Math.min(wantedFps,18):fpsEstimate<22?Math.min(wantedFps,22):fpsEstimate<27?Math.min(wantedFps,26):wantedFps;
+  const renderInterval=1000/renderFps;
+  if(ts-lastRender<renderInterval-.5)return;
   lastRender=ts;
   sampleRenderPerformance(ts);
   if(!view.fitted)measure();
+  syncAdaptiveResolution();
   draw();
   if(++frameN%6===0)updateHUD();
 }
