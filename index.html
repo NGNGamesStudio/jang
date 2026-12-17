@@ -1049,7 +1049,7 @@ function spawnAtCity(t,team){
   return u;
 }
 function makeHQs(){
-  const base={hq:true,r:26,hp:14400,max:14400,cd:1,range:57.5,lastHp:14400,safeT:0,healT:0};
+  const base={hq:true,r:26,hp:57600,max:57600,cd:1,range:57.5,lastHp:57600,safeT:0,healT:0};
   return map.homes.map((p,i)=>({...base,team:i,x:p.x,y:p.y}));
 }
 const radius=o=>(o.hq||o.tower||o.animal)?o.r:o.t.r;
@@ -1842,7 +1842,7 @@ function aiStartMoney(){return START_MONEY;}
 function rollCommit(){return COMMIT_MIN+Math.floor(Math.random()*(COMMIT_MAX-COMMIT_MIN+1));}
 function blankState(phase){
   const n=map.homes.length;
-  return {phase,units:[],hq:makeHQs(),flag:null,towers:[],fx:[],smoke:[],parts:[],later:[],mk:[],scorch:[],time:0,over:false,
+  return {phase,units:[],hq:makeHQs(),flag:null,towers:[],defenseCooldowns:{},fx:[],smoke:[],parts:[],later:[],mk:[],scorch:[],time:0,over:false,
     stats:{lost:0,killed:0,built:0},sawEmpty:false,eBuilt:false,
     money:START_MONEY,up:{},upPrice:{},aiUp:Array.from({length:n},()=>({})),aiUpPlan:Array(n).fill(null),eMoney:Array.from({length:n},()=>aiStartMoney()),aiAt:Array(n).fill(null),
     aiStance:Array(n).fill('defend'),aiStanceChangedAt:Array(n).fill(0),
@@ -2857,6 +2857,10 @@ function teamTowerCount(team){
 }
 function buildTower(team,x,y,type='cannon'){
   const D=DEFENSE_TYPES[type]||DEFENSE_TYPES.cannon;
+  // هر تیم پس از ساخت یک نوع ساختمان، تا ۱۸۰ ثانیهٔ بازی اجازهٔ ساخت دوبارهٔ همان نوع را ندارد.
+  if(!S.defenseCooldowns)S.defenseCooldowns={};
+  const cooldownKey=team+':'+type;
+  if((S.defenseCooldowns[cooldownKey]||0)>S.time)return false;
   if(teamTowerCount(team)>=DEFENSE_LIMIT)return false;
   if(x<24||x>map.W-24||y<30||y>map.H-30||isBlockedPt(x,y))return false;
   if(!inTerritory(team,x,y))return false;
@@ -2866,6 +2870,7 @@ function buildTower(team,x,y,type='cannon'){
   if(wallet<price)return false;
   if(team===0)S.money-=price;else S.eMoney[team]-=price;
   S.towers.push({tower:true,defType:type,price,born:performance.now(),team,x,y,r:type==='mortar'?19:16,hp:D.hp,max:D.hp,cd:.2,range:D.range,dmg:D.dmg,vsAir:D.vsAir,gnd:D.gnd,fx:D.fx,splash:D.splash||0,prefAir:!!D.prefAir});
+  S.defenseCooldowns[cooldownKey]=S.time+180;
   if(hasUp(team,'d:'+type))upgradeOne(S.towers[S.towers.length-1]);
   S.mk.push({x,y,t:0,max:.8,col:TEAM_COL[team]});sfx.tower(x,y);return true;
 }
@@ -2939,7 +2944,9 @@ function aiDefense(team){
   if(S.time<15||h.hp<=0||S.time<S.towerReady[team])return;
   if(teamTowerCount(team)>=DEFENSE_LIMIT){S.eMoney[team]+=S.aiSave[team];S.aiSave[team]=0;return;}
   if(!S.aiPlan[team])S.aiPlan[team]=aiPickDefense(team);
-  const type=S.aiPlan[team],cost=DEFENSE_TYPES[type].cost;
+  let type=S.aiPlan[team];
+  if((S.defenseCooldowns?.[team+':'+type]||0)>S.time){S.eMoney[team]+=S.aiSave[team];S.aiSave[team]=0;S.aiPlan[team]=null;type=S.aiPlan[team]=aiPickDefense(team);}
+  const cost=DEFENSE_TYPES[type].cost;
   if(S.eMoney[team]+S.aiSave[team]<cost)return;
   S.eMoney[team]+=S.aiSave[team];S.aiSave[team]=0;
   if(aiPlaceDefense(team,type)){S.aiPlan[team]=null;S.towerReady[team]=S.time+60+Math.random()*60;}
@@ -3745,7 +3752,7 @@ function rebuildWeatherParticles(){
   weatherParticles.length=0;
   if(!map||!map.snowCells)return;
   const k=1;
-  const nSnow=Math.min(1500,Math.round(map.snowCells.length*1.5*k)),nRain=Math.min(1800,Math.round(map.rainCells.length*2.2*k));
+  const nSnow=Math.min(620,Math.round(map.snowCells.length*.62*k)),nRain=Math.min(760,Math.round(map.rainCells.length*.78*k));
   for(let n=0;n<nSnow+nRain;n++){
     const rain=n>=nSnow,z=Math.random();
     const p={rain,z,x:0,y:0,th:Math.random()*.85,vis:false,grace:0,
@@ -3789,7 +3796,7 @@ function drawWeatherMist(c,now,left,right,top,bottom){
     const l=[];
     for(const rain of [false,true]){
       const list=rain?map.rainCells:map.snowCells;if(!list||!list.length)continue;
-      const n=Math.min(44,Math.max(3,Math.round(list.length/9)));
+      const n=Math.min(24,Math.max(3,Math.round(list.length/16)));
       for(let k=0;k<n;k++){
         const i=list[(Math.random()*list.length)|0];
         l.push({x:(i%map.cols+Math.random())*CELL,y:(((i/map.cols)|0)+Math.random())*CELL,r:CELL*(3+Math.random()*3.4),ph:Math.random()*6.283,a:rain?.10+Math.random()*.10:.09+Math.random()*.12,rain});
@@ -3797,7 +3804,7 @@ function drawWeatherMist(c,now,left,right,top,bottom){
     }
     map.wMist=l;
   }
-  const step=renderQuality>=3?4:renderQuality>=2?3:renderQuality===1?2:1;
+  const step=renderQuality>=3?6:renderQuality>=2?5:renderQuality===1?4:3;
   c.save();
   for(let n=0;n<map.wMist.length;n+=step){
     const b=map.wMist[n];
@@ -3815,7 +3822,7 @@ function drawSnowSparkles(c,now,wk,left,right,top,bottom){
     for(const i of snowCells){
       if(deco[i*4+2]>.55)continue;
       l.push({x:(i%cols+deco[i*4])*CELL,y:(((i/cols)|0)+deco[i*4+1])*CELL,ph:deco[i*4+3]*40,sp:1.2+deco[i*4]*1.6});
-      if(l.length>260)break;
+      if(l.length>100)break;
     }
     map.wSparks=l;
   }
@@ -4148,14 +4155,15 @@ function drawTower(c,t){
     c.shadowColor=col;
     c.shadowBlur=3;
     c.setLineDash([]);
+    // نوار کم‌رنگ، برد واقعی شلیک را نشان می‌دهد؛ شعاع قلمرو ساخت جداگانه محاسبه می‌شود.
     c.beginPath();
-    c.arc(t.x,t.y,TOWER_TERRITORY_RADIUS,0,NGN_TAU);
+    c.arc(t.x,t.y,t.range,0,NGN_TAU);
     c.stroke();
     c.shadowBlur=0;
     c.globalAlpha=.055;
     c.lineWidth=7;
     c.beginPath();
-    c.arc(t.x,t.y,TOWER_TERRITORY_RADIUS,0,NGN_TAU);
+    c.arc(t.x,t.y,t.range,0,NGN_TAU);
     c.stroke();
     c.restore();
   }
