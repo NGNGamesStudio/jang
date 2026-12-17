@@ -2456,6 +2456,21 @@ function drawParts(c){
   c.restore();
 }
 
+function triggerAIDefense(team){
+  if(!S||team===0||!S.hq[team]||S.hq[team].hp<=0)return;
+  if(!S.aiDefenseReactAt)S.aiDefenseReactAt={};
+  if((S.aiDefenseReactAt[team]||0)>S.time)return;
+  // هر ۷ ثانیه هنگام اصابت به خانه یا برج دفاعی، کامپیوتر دوباره دفاع را انتخاب می‌کند.
+  S.aiDefenseReactAt[team]=S.time+7;
+  if(S.aiCommit)S.aiCommit[team]=false;
+  if(S.aiStanceBefore)S.aiStanceBefore[team]=null;
+  if(S.aiInvadedUntil)S.aiInvadedUntil[team]=0;
+  if(S.aiStance)S.aiStance[team]='defend';
+  if(S.aiStanceChangedAt)S.aiStanceChangedAt[team]=S.time;
+  if(S.aiRetreatUntil)S.aiRetreatUntil[team]=S.time;
+  if(S.aiNextStanceAt)S.aiNextStanceAt[team]=S.time+7;
+  resetOrders(team);
+}
 function fire(a,tg,dmg,kind,splash){
   let mx=a.x,my=a.y;
   if(a.tower){const ag=Math.atan2(tg.y-a.y,tg.x-a.x);a.aim=ag;a.fireT=performance.now();mx=a.x+Math.cos(ag)*34;my=a.y+Math.sin(ag)*34;}
@@ -2473,7 +2488,10 @@ function fire(a,tg,dmg,kind,splash){
     }
   }
   tg.hp-=dmg;
-  if(tg.hq||tg.tower)tg.hitT=performance.now();
+  if(tg.hq||tg.tower){
+    tg.hitT=performance.now();
+    if(tg.team!==0)triggerAIDefense(tg.team);
+  }
   if(tg.tower&&tg.team===0&&tg.hp>0)sfx.alarm('tower'); // بوق هشدار هنگام حمله به برج دفاعی بازیکن، مثل خانه اصلی
   if(tg.hq){
     tg.alert=15;tg.sortie=SORTIE_TIME; // هر اصابت، هشدار ۱۵ ثانیه‌ای و حرکت ۱۰ ثانیه‌ای را تازه می‌کند.
@@ -3765,7 +3783,7 @@ function rebuildWeatherParticles(){
   weatherParticles.length=0;
   if(!map||!map.snowCells)return;
   const k=1;
-  const nSnow=Math.min(620,Math.round(map.snowCells.length*.62*k)),nRain=Math.min(760,Math.round(map.rainCells.length*.78*k));
+  const nSnow=Math.min(240,Math.round(map.snowCells.length*.30*k)),nRain=Math.min(300,Math.round(map.rainCells.length*.36*k));
   for(let n=0;n<nSnow+nRain;n++){
     const rain=n>=nSnow,z=Math.random();
     const p={rain,z,x:0,y:0,th:Math.random()*.85,vis:false,grace:0,
@@ -3809,7 +3827,7 @@ function drawWeatherMist(c,now,left,right,top,bottom){
     const l=[];
     for(const rain of [false,true]){
       const list=rain?map.rainCells:map.snowCells;if(!list||!list.length)continue;
-      const n=Math.min(24,Math.max(3,Math.round(list.length/16)));
+      const n=Math.min(12,Math.max(2,Math.round(list.length/32)));
       for(let k=0;k<n;k++){
         const i=list[(Math.random()*list.length)|0];
         l.push({x:(i%map.cols+Math.random())*CELL,y:(((i/map.cols)|0)+Math.random())*CELL,r:CELL*(3+Math.random()*3.4),ph:Math.random()*6.283,a:rain?.10+Math.random()*.10:.09+Math.random()*.12,rain});
@@ -3835,7 +3853,7 @@ function drawSnowSparkles(c,now,wk,left,right,top,bottom){
     for(const i of snowCells){
       if(deco[i*4+2]>.55)continue;
       l.push({x:(i%cols+deco[i*4])*CELL,y:(((i/cols)|0)+deco[i*4+1])*CELL,ph:deco[i*4+3]*40,sp:1.2+deco[i*4]*1.6});
-      if(l.length>100)break;
+      if(l.length>40)break;
     }
     map.wSparks=l;
   }
@@ -3914,7 +3932,7 @@ function drawRainSplash(c,now){
   if(!map||!map.rainCells||!map.rainCells.length){rainSplash.length=0;return;}
   const left=(-view.ox)/view.scale-MAP_MARGIN,top=(-view.oy)/view.scale-MAP_MARGIN,right=left+view.cw/view.scale,bottom=top+view.ch/view.scale;
   const q=renderQuality,cap=q===0?100:q===1?55:26,wk=clamp(.62/view.scale,1,2.4);
-  for(let n=0;n<(q===0?7:q===1?4:2)&&rainSplash.length<cap;n++){
+  for(let n=0;n<(q===0?3:q===1?2:1)&&rainSplash.length<cap;n++){
     const i=map.rainCells[(Math.random()*map.rainCells.length)|0];
     const x=(i%map.cols+Math.random())*CELL,y=(((i/map.cols)|0)+Math.random())*CELL;
     if(x<left||x>right||y<top||y>bottom)continue;
