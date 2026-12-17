@@ -2270,7 +2270,10 @@ function addExplosion(x,y,max,r,delay,type,teamCol){
   }
   // هسته و موج فشار در همهٔ انفجارها یک زبان بصری مشترک دارند، اما پروفایل آتش/دود/ترکش متفاوت است.
   const mini=type===-1;
-  const R=Math.max(12,r)*.98, rs=Math.sqrt(R/60), TAU=Math.PI*2;
+  // سه ردهٔ اندازه با انتخاب تصادفی؛ اندازه برای تمام اجزای همان انفجار ثابت می‌ماند تا وسط اجرا نپرد.
+  const sizeRoll=Math.random();
+  const sizeScale=sizeRoll<.24 ? .68+Math.random()*.14 : sizeRoll<.76 ? .90+Math.random()*.20 : 1.22+Math.random()*.32;
+  const R=Math.max(12,r)*.98*sizeScale, rs=Math.sqrt(R/60), TAU=Math.PI*2;
   // انفجارهای کوچک بیشتر جرقه‌ای، متوسط کلاسیک و بزرگ دودآلود/پرتَرکش‌اند؛ کمی تنوع تصادفی هم حفظ می‌شود.
   const stylePool=R<24?[2,3,5,0]:R<43?[0,2,4,5,1]:[1,4,5,0,2];
   const ty=(Number.isInteger(type)&&type>=1&&type<BOOMS.length)?type:stylePool[Math.floor(Math.random()*stylePool.length)];
@@ -2326,7 +2329,7 @@ function addExplosion(x,y,max,r,delay,type,teamCol){
   for(let i=first;i<P.length;i++){const p=P[i];p.vx*=B.out;p.vy*=B.out;p.vz*=B.up;if(p.k==='f'||p.k==='em')p.life*=B.life;}
   S.scorch.push({x,y,r:clamp(r*.58,9,42),t:0,seed:Math.random()});
   if(S.scorch.length>70)S.scorch.splice(0,S.scorch.length-70);
-  if(S.fx.length>200)S.fx.splice(0,S.fx.length-200);
+  if(S.fx.length>360)S.fx.splice(0,S.fx.length-360);
   const pCap=army>=400?350:army>=250?550:big?900:1500;
   if(P.length>pCap)P.splice(0,P.length-pCap);
 }
@@ -2402,11 +2405,11 @@ function drawParts(c){
     const alpha=.29*fadeIn*fadeOut;
     if(alpha<.006)continue;
     const sz=p.size*(.82+u*.48),px=p.x,py=p.y-p.z;
-    const g=c.createRadialGradient(px,py,sz*.08,px,py,sz);
-    g.addColorStop(0,`rgba(42,40,38,${alpha})`);
-    g.addColorStop(.58,`rgba(66,63,59,${alpha*.72})`);
-    g.addColorStop(1,'rgba(75,72,68,0)');
-    c.globalAlpha=1;c.fillStyle=g;c.beginPath();c.arc(px,py,sz,0,Math.PI*2);c.fill();
+    // دود با اسپریت ازپیش‌ساخته رسم می‌شود؛ ساخت گرادیان برای تک‌تک ذرات در هر فریم حذف شد.
+    const smokeSet=(p.v&1)?sp.smokeLight:sp.smokeDark;
+    const smokeSprite=smokeSet[(p.v>>>1)%smokeSet.length];
+    c.globalAlpha=alpha*1.35;
+    c.drawImage(smokeSprite,px-sz,py-sz,sz*2,sz*2);
   }
   // ۳) ترکش‌ها: شکل ثابت و خوانا، محوشدن آهسته پس از فرود.
   for(const p of P){
@@ -3137,7 +3140,7 @@ function update(dt){
     guardUnitCoordinates(u);
   }
   updateWildlife(dt,S.time>=15);
-  if(U.length<350||((++separationToggle&(U.length>=900?3:1))===0))separate(U,dt>.02?.4:.25);
+  if(U.length<350||((++separationToggle&(U.length>=900?7:U.length>=650?3:1))===0))separate(U,dt>.02?.4:.25);
   for(const u of U)if(u.hp>0)guardUnitCoordinates(u);
   for(const h of S.hq){
     if(S.time<15||h.hp<=0)continue;
@@ -4657,9 +4660,9 @@ function drawFx(c){
   const m=200,vl=-view.ox/view.scale-MAP_MARGIN-m,vr=(view.cw-view.ox)/view.scale-MAP_MARGIN+m,vt=-view.oy/view.scale-MAP_MARGIN-m,vb=(view.ch-view.oy)/view.scale-MAP_MARGIN+m;
   const seen=(x,y)=>x>vl&&x<vr&&y>vt&&y<vb;
 
-  const fxStride=renderQuality>=3?3:renderQuality>=2?2:1;
-  const fxStart=Math.max(0,S.fx.length-(renderQuality>=3?150:renderQuality>=2?260:renderQuality===1?420:700));
-  for(let fi=fxStart;fi<S.fx.length;fi+=fxStride){
+  // افکت‌های انفجار را هر فریم رسم کن؛ رد کردن هر چندمین افکت باعث ناپدیدشدن لحظه‌ای و پرش می‌شد.
+  // تعداد افکت‌ها از قبل محدود است، پس اولویت با پیوستگی انفجارهاست.
+  for(let fi=0;fi<S.fx.length;fi++){
     const f=S.fx[fi];
     const p=Math.min(1,f.t/f.max);
     if(f.k==='unitFall'){
@@ -4851,7 +4854,7 @@ function adaptiveRenderDpr(armySize,fps=60){
   const native=Math.min(2.5,Math.max(1,window.devicePixelRatio||1));
   const z=clamp((view.scale/(view.baseScale||1)-1)/7.6,0,1);
   const zoomFactor=.76+.24*Math.pow(z,.72);
-  let loadCap=armySize>=1000?.58:armySize>=900?.64:armySize>=700?.72:armySize>=500?.81:armySize>=300?.89:armySize>=150?.95:1;
+  let loadCap=armySize>=1000?.50:armySize>=900?.54:armySize>=700?.62:armySize>=500?.73:armySize>=300?.84:armySize>=150?.93:1;
   const fpsCap=fps<18?.66:fps<22?.74:fps<26?.82:fps<30?.89:fps<36?.95:1;
   loadCap*=fpsCap;
   return Math.max(.55,Math.min(native,native*zoomFactor,native*loadCap));
@@ -4875,8 +4878,8 @@ function sampleRenderPerformance(ts){
   fpsEstimate=fpsEstimate*.62+instant*.38;
   const army=S&&S.units?S.units.length:0;
   // سطح پایه متناسب با تعداد مهره‌هاست؛ افت فریم واقعی یک یا دو سطح دیگر کم می‌کند.
-  const loadQuality=army>=900?1:army>=650?1:army>=400?0:0;
-  const fpsQuality=fpsEstimate<18?3:fpsEstimate<23?2:fpsEstimate<29?1:0;
+  const loadQuality=army>=900?2:army>=650?2:army>=400?1:0;
+  const fpsQuality=fpsEstimate<30?3:fpsEstimate<42?2:fpsEstimate<54?1:0;
   const wanted=Math.max(loadQuality,fpsQuality);
   if(wanted>renderQuality){renderQuality=wanted;qualityHoldUntil=ts+900;}
   else if(wanted<renderQuality&&ts>qualityHoldUntil){renderQuality=Math.max(wanted,renderQuality-1);qualityHoldUntil=ts+1400;}
@@ -4904,14 +4907,18 @@ function draw(){
   blitTerrainLayer(c);
   c.save();c.translate(MAP_MARGIN,MAP_MARGIN);
   const nowSec=performance.now()/1000;
-  // کیفیت حداکثری: افکت آب، کوه، درخت و آب‌وهوا حتی با ارتش بزرگ حفظ می‌شود.
+  // در نبردهای سنگین، تزئینات محیطی با نرخ پایین‌تری رسم می‌شوند تا بودجهٔ فریم برای نبرد بماند.
+  const heavyRender=renderQuality>=2;
+  // آب و بارش باید هر فریم رسم شوند؛ چون بوم پاک می‌شود، رد کردن فریم‌های رسم باعث چشمک‌زدن می‌شود.
   drawWaterFx(c,nowSec);
-  drawSwayTrees(c,nowSec);
-  drawMountainFx(c,nowSec);
+  if(!heavyRender||frameN%2===0)drawSwayTrees(c,nowSec);
+  if(!heavyRender||frameN%3===0)drawMountainFx(c,nowSec);
   drawWeatherShade(c);
   const weatherDt=Math.min(.06,nowSec-weatherLast||0);
   weatherLast=nowSec;
-  updateWeatherParticles(weatherDt,nowSec);drawWeatherParticles(c,nowSec);drawRainSplash(c,nowSec);
+  updateWeatherParticles(weatherDt,nowSec);
+  drawWeatherParticles(c,nowSec);
+  drawRainSplash(c,nowSec);
   if(renderQuality===0)drawLightning(c,nowSec);
   drawGroundMarks(c); // لکه‌ها روی لایه زمین؛ همه مهره‌ها از روی آن عبور می‌کنند.
   for(const h of S.hq)drawHQ(c,h);
@@ -5352,13 +5359,8 @@ function frame(ts){
     else if(S&&S.phase==='setup'){sfx.update(null);updateWildlife(dt,false);}
     else if(S&&S.phase==='over'){sfx.update(null);for(const f of S.fx)f.t+=f.k==='boom'?dt*BOOM_SLOW:dt;S.fx=S.fx.filter(f=>f.t<f.max);updateParts(dt);}
   }
-  // نرخ رسم متناسب با بار ارتش تنظیم می‌شود؛ در ۹۰۰ مهره سقف ۳۰ فریم
-  // از صف شدن کارهای Canvas جلوگیری می‌کند، بدون پایین آوردن وضوح تصویر.
-  const armyForRender=S&&S.units?S.units.length:0;
-  const wantedFps=armyForRender>=900?30:armyForRender>=600?36:armyForRender>=350?45:60;
-  // اگر دستگاه واقعاً زیر نرخ هدف افت کرد، نرخ رسم خودکار به بازهٔ پایدارتر می‌رود.
-  const renderFps=fpsEstimate<17?Math.min(wantedFps,18):fpsEstimate<22?Math.min(wantedFps,22):fpsEstimate<27?Math.min(wantedFps,26):wantedFps;
-  const renderInterval=1000/renderFps;
+  // هدف رسم همیشه ۶۰ هرتز است؛ در ارتش بزرگ به‌جای قفل‌کردن FPS، کیفیت افکت‌های تزئینی کم می‌شود.
+  const renderInterval=1000/60;
   if(ts-lastRender<renderInterval-.5)return;
   lastRender=ts;
   sampleRenderPerformance(ts);
