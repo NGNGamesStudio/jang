@@ -2,7 +2,7 @@
 .flag-btn{min-width:42px;font-size:1.35rem;line-height:1;touch-action:manipulation}
 .flag-btn.flag-placing{animation:flagBlink .55s infinite alternate;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 15px rgba(255,220,70,.85)}
 @keyframes flagBlink{from{opacity:.42;filter:brightness(.85)}to{opacity:1;filter:brightness(1.7)}}
-</style><meta name="game-build" content="stable-unified-blast-defense-range-hp-x2-5"></head><body>
+</style><meta name="game-build" content="stable-unified-blast-defense-range-hp-x2-varied-booms-cooldown-6"></head><body>
 <style>
 /* Layout: tactical map fills the stage; economy line and a two-row production grid sit in a bar below. */
 :root{
@@ -2265,12 +2265,16 @@ function addExplosion(x,y,max,r,delay,type,teamCol){
     const sx=(x+MAP_MARGIN)*view.scale+view.ox,sy=(y+MAP_MARGIN)*view.scale+view.oy,pd=260*view.scale;
     if(sx<-pd||sy<-pd||sx>view.cw+pd||sy>view.ch+pd){S.scorch.push({x,y,r:clamp(r*.58,9,42),t:0,seed:Math.random()});if(S.scorch.length>70)S.scorch.shift();return;}
   }
-  // همهٔ انفجارها از یک الگوی بصری یکپارچه و واقع‌گرایانه استفاده می‌کنند.
-  const mini=type===-1,ty=0,B=BOOMS[ty];
-  // هر انفجار فقط یک رویداد است؛ انفجارهای خوشه‌ایِ ثانویه حذف شده‌اند.
+  // هسته و موج فشار در همهٔ انفجارها یک زبان بصری مشترک دارند، اما پروفایل آتش/دود/ترکش متفاوت است.
+  const mini=type===-1;
   const R=Math.max(12,r)*.98, rs=Math.sqrt(R/60), TAU=Math.PI*2;
+  // انفجارهای کوچک بیشتر جرقه‌ای، متوسط کلاسیک و بزرگ دودآلود/پرتَرکش‌اند؛ کمی تنوع تصادفی هم حفظ می‌شود.
+  const stylePool=R<24?[2,3,5,0]:R<43?[0,2,4,5,1]:[1,4,5,0,2];
+  const ty=(Number.isInteger(type)&&type>=1&&type<BOOMS.length)?type:stylePool[Math.floor(Math.random()*stylePool.length)];
+  const B=BOOMS[ty];
+  // هر انفجار فقط یک رویداد است؛ انفجارهای خوشه‌ایِ ثانویه حذف شده‌اند.
   // فلش + حلقهٔ شوک + نور زمین (کوتاه و پرنور)
-  const pal=[0,1,5,3,2,0][ty];
+  const pal=B.pal?B.pal[Math.floor(Math.random()*B.pal.length)]:[0,1,5,3,2,0][ty];
   const inten=.78+Math.random()*.62, flashLen=.24+Math.random()*.24, glowLen=1.25+Math.random()*.75;
   // زمان عمر بلندتر و گذار نرم: فلاش، موج‌های فشار و درخشش بدون قطع ناگهانی محو می‌شوند.
   S.fx.push({k:'boom',x,y,t:0,max:2.35,r:R,seed:Math.random(),pal,inten,flashLen,glowLen,ty,col:teamCol||'#ffad55'});
@@ -2898,12 +2902,16 @@ function aiPickDefense(team){
   for(const t of S.towers)if(t.team===team&&t.hp>0)own[t.defType]=(own[t.defType]||0)+1;
   let air=0,all=0;
   for(const u of S.units)if(u.team!==team&&u.hp>0){all++;if(u.t.air)air++;}
-  if(!own.cannon)return 'cannon';
-  if(!own.flak&&(air>=4||(all&&air/all>.2)))return 'flak';
-  if(!own.flame)return 'flame';
-  if(!own.mortar)return 'mortar';
-  if(!own.flak)return 'flak';
-  return air>all*.35?'flak':'cannon';
+  // کامپیوتر فقط نوعی را انتخاب می‌کند که cooldown سه‌دقیقه‌ای آن تمام شده باشد.
+  const available=id=>(S.defenseCooldowns?.[team+':'+id]||0)<=S.time;
+  const priority=[];
+  if(!own.cannon)priority.push('cannon');
+  if(!own.flak&&(air>=4||(all&&air/all>.2)))priority.push('flak');
+  if(!own.flame)priority.push('flame');
+  if(!own.mortar)priority.push('mortar');
+  if(!own.flak)priority.push('flak');
+  priority.push(air>all*.35?'flak':'cannon','cannon','flame','mortar','flak');
+  return priority.find(id=>available(id))||null;
 }
 /* سمتی که بیشترین خطر از آن می‌آید */
 function aiThreatAngle(team){
@@ -2934,6 +2942,7 @@ function aiSaveForDefense(team){
   const h=S.hq[team];
   if(!h||h.hp<=0||teamTowerCount(team)>=DEFENSE_LIMIT)return;
   if(!S.aiPlan[team])S.aiPlan[team]=aiPickDefense(team);
+  if(!S.aiPlan[team])return;
   const need=DEFENSE_TYPES[S.aiPlan[team]].cost-S.aiSave[team];
   if(need<=0)return;
   const put=Math.min(need,S.eMoney[team]*AI_SAVE_SHARE);
@@ -2945,7 +2954,8 @@ function aiDefense(team){
   if(teamTowerCount(team)>=DEFENSE_LIMIT){S.eMoney[team]+=S.aiSave[team];S.aiSave[team]=0;return;}
   if(!S.aiPlan[team])S.aiPlan[team]=aiPickDefense(team);
   let type=S.aiPlan[team];
-  if((S.defenseCooldowns?.[team+':'+type]||0)>S.time){S.eMoney[team]+=S.aiSave[team];S.aiSave[team]=0;S.aiPlan[team]=null;type=S.aiPlan[team]=aiPickDefense(team);}
+  if(type&&(S.defenseCooldowns?.[team+':'+type]||0)>S.time){S.eMoney[team]+=S.aiSave[team];S.aiSave[team]=0;S.aiPlan[team]=null;type=S.aiPlan[team]=aiPickDefense(team);}
+  if(!type)return;
   const cost=DEFENSE_TYPES[type].cost;
   if(S.eMoney[team]+S.aiSave[team]<cost)return;
   S.eMoney[team]+=S.aiSave[team];S.aiSave[team]=0;
