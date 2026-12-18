@@ -42,6 +42,15 @@ h1{font-family:var(--font-display);font-weight:400;font-size:1.5rem;margin:0;let
 @keyframes hqWarnPulse{from{opacity:.62;transform:scale(.94)}to{opacity:1;transform:scale(1.04)}}
 
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.incoming-flags{position:absolute;z-index:5;right:7px;top:116px;display:flex;flex-direction:column;align-items:stretch;gap:5px;width:74px;max-height:48%;overflow:hidden;pointer-events:none;direction:rtl}
+.incoming-flags[hidden]{display:none!important}
+.incoming-flag{display:flex;align-items:center;gap:5px;min-height:31px;padding:4px 5px;border:1px solid rgba(255,255,255,.25);border-right:3px solid var(--flag-color);border-radius:8px;background:rgba(8,14,11,.88);box-shadow:0 2px 7px rgba(0,0,0,.35);color:#fff;font-size:.62rem;font-weight:900;white-space:nowrap}
+.incoming-flag .pennant{position:relative;display:inline-block;flex:none;width:17px;height:17px}
+.incoming-flag .pennant:before{content:'';position:absolute;right:2px;top:1px;width:2px;height:16px;background:#d9dedb;border-radius:2px}
+.incoming-flag .pennant:after{content:'';position:absolute;right:4px;top:2px;width:11px;height:8px;background:var(--flag-color);clip-path:polygon(0 0,100% 0,72% 100%,0 100%);filter:drop-shadow(0 0 2px var(--flag-color))}
+.incoming-flag .team-label{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:390px){.incoming-flags{right:5px;top:108px;width:66px;gap:4px}.incoming-flag{min-height:28px;padding:3px 4px;font-size:.58rem}}
+
 
 .hud{position:absolute;top:8px;inset-inline:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
 .pill{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(10,15,12,.74);border:1px solid var(--line);font-weight:600;font-size:.85rem}
@@ -233,6 +242,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
       <div class="pill" id="clock">۰۰:۰۰</div>
       <div class="pill"><span class="dot r"></span>دشمن <b id="hu1">۰</b><span class="ebars" id="ebars"></span></div>
     </div>
+    <div id="incomingFlags" class="incoming-flags" aria-label="پرچم‌های حمله به محدوده خانه اصلی" hidden></div>
     <div class="map-controls">
       <button id="zoomIn" aria-label="بزرگ‌نمایی">+</button>
       <button id="zoomOut" aria-label="کوچک‌نمایی">−</button>
@@ -3547,6 +3557,9 @@ function drawTerrain(c,bounds){
 /* افکت نوری درخت‌ها: حدود ۱۶٪ درخت‌ها؛ تنه و شاخه‌ها ثابت می‌مانند. */
 /* افکت زنده‌ی درخت‌ها: خود درخت کاملاً ثابت می‌ماند؛ فقط نور و ذرات ظریف اطراف تاج درخت حرکت می‌کنند. */
 function buildSway(){
+  // حرکت و افکت نوری درخت‌ها کاملاً غیرفعال است؛ خود مدل‌ها در لایهٔ ثابت زمین باقی می‌مانند.
+  if(map){map.swayMask=null;map.swayList=null;map.swayOn=false;map.swayReady=true;}
+  return;
   const {cols,rows,kind,deco}=map,season=map.season||0,P=SEASONS[season],list=[];
   for(let i=0;i<cols*rows;i++){
     if(kind[i]!==3)continue;
@@ -3565,6 +3578,7 @@ function buildSway(){
   map.swayList=list;
 }
 function drawSwayTrees(c,now){
+  return; // افکت حرکتی درخت‌ها حذف شده است.
   if(!map.swayList)return;
   const left=(-view.ox)/view.scale-MAP_MARGIN-60,right=(view.cw-view.ox)/view.scale-MAP_MARGIN+60;
   const top=(-view.oy)/view.scale-MAP_MARGIN-70,bottom=(view.ch-view.oy)/view.scale-MAP_MARGIN+60;
@@ -3597,12 +3611,12 @@ function drawSwayTrees(c,now){
 }
 function rebuildTerrainCache(){
   terrainTiles.clear();terrainVer++;terrainLayerKey=null;
-  if(map){map.swayMask=null;map.swayList=null;map.swayOn=false;map.swayT=-99;map.wdata=null;map.rockMist=null;}
+  if(map){map.swayMask=null;map.swayList=null;map.swayOn=false;map.swayReady=false;map.swayT=-99;map.wdata=null;map.rockMist=null;}
 }
 let terrainVer=0, terrainLayer=null, terrainLayerCtx=null, terrainLayerKey=null;
 function drawVisibleTerrain(c){
   if(!map)return;
-  if(!map.swayMask)buildSway();
+  if(!map.swayReady)buildSway();
   const left=clamp((-view.ox/view.scale)-MAP_MARGIN,0,map.W);
   const top=clamp((-view.oy/view.scale)-MAP_MARGIN,0,map.H);
   const right=clamp(((view.cw-view.ox)/view.scale)-MAP_MARGIN,0,map.W);
@@ -3640,17 +3654,45 @@ function drawVisibleTerrain(c){
    (به‌جای کوچک‌کردن و رسم ~۲۰ کاشی بزرگ در هر فریم). با زوم/جابه‌جایی فقط همان یک فریم دوباره ساخته می‌شود. */
 function blitTerrainLayer(c){
   const w=cv.width,h=cv.height,k=terrainLayerKey;
-  const same=k&&terrainLayer&&k.ver===terrainVer&&k.ox===view.ox&&k.oy===view.oy&&k.sc===view.scale&&k.dpr===view.dpr&&k.w===w&&k.h===h;
+  const sameBase=k&&terrainLayer&&k.ver===terrainVer&&k.sc===view.scale&&k.dpr===view.dpr&&k.w===w&&k.h===h;
+  const same=sameBase&&k.ox===view.ox&&k.oy===view.oy;
   if(!same){
     if(!terrainLayer){terrainLayer=document.createElement('canvas');}
     if(terrainLayer.width!==w||terrainLayer.height!==h){terrainLayer.width=w;terrainLayer.height=h;terrainLayerCtx=null;}
     if(!terrainLayerCtx)terrainLayerCtx=terrainLayer.getContext('2d',{alpha:false});
     const g=terrainLayerCtx;
-    g.setTransform(view.dpr*view.scale,0,0,view.dpr*view.scale,view.dpr*view.ox,view.dpr*view.oy);
-    g.fillStyle='#020403';g.fillRect(0,0,cameraW(),cameraH());
-    g.save();g.translate(MAP_MARGIN,MAP_MARGIN);
-    drawVisibleTerrain(g);
-    g.restore();
+    let reused=false;
+    // جابه‌جایی دوربین بدون زوم: لایهٔ قبلی را در صفحه می‌لغزانیم و فقط نوارهای تازه‌نمایان را می‌سازیم.
+    // این مسیر هنگام کشیدن نقشه، از بازسازی کل زمین در هر فریم جلوگیری می‌کند.
+    if(sameBase&&k&&terrainLayer&&terrainLayer.width===w&&terrainLayer.height===h){
+      const dx=(view.ox-k.ox)*view.dpr,dy=(view.oy-k.oy)*view.dpr;
+      if((Math.abs(dx)>.01||Math.abs(dy)>.01)&&Math.abs(dx)<w*.72&&Math.abs(dy)<h*.72){
+        g.setTransform(1,0,0,1,0,0);
+        g.drawImage(terrainLayer,dx,dy);
+        const strips=[];
+        if(dx>0)strips.push([0,0,Math.min(w,Math.ceil(dx)),h]);
+        else if(dx<0)strips.push([Math.max(0,w-Math.ceil(-dx)),0,Math.min(w,Math.ceil(-dx)),h]);
+        if(dy>0)strips.push([0,0,w,Math.min(h,Math.ceil(dy))]);
+        else if(dy<0)strips.push([0,Math.max(0,h-Math.ceil(-dy)),w,Math.min(h,Math.ceil(-dy))]);
+        g.save();
+        g.setTransform(1,0,0,1,0,0);
+        g.beginPath();
+        for(const r of strips){g.rect(r[0],r[1],r[2],r[3]);g.fillStyle='#020403';g.fillRect(r[0],r[1],r[2],r[3]);}
+        g.clip();
+        g.setTransform(view.dpr*view.scale,0,0,view.dpr*view.scale,view.dpr*view.ox,view.dpr*view.oy);
+        g.translate(MAP_MARGIN,MAP_MARGIN);
+        drawVisibleTerrain(g);
+        g.restore();
+        reused=true;
+      }
+    }
+    if(!reused){
+      g.setTransform(view.dpr*view.scale,0,0,view.dpr*view.scale,view.dpr*view.ox,view.dpr*view.oy);
+      g.fillStyle='#020403';g.fillRect(0,0,cameraW(),cameraH());
+      g.save();g.translate(MAP_MARGIN,MAP_MARGIN);
+      drawVisibleTerrain(g);
+      g.restore();
+    }
     terrainLayerKey={ver:terrainVer,ox:view.ox,oy:view.oy,sc:view.scale,dpr:view.dpr,w,h};
   }
   c.setTransform(1,0,0,1,0,0);
@@ -3782,10 +3824,15 @@ function respawnWP(p,first){
   p.y=first?(cy+Math.random())*CELL:map.wTop[i]-Math.random()*30;
   p.grace=.8;
 }
+function weatherArmyScale(){
+  const n=S&&S.units?S.units.length:0;
+  // بارش در ارتش‌های بزرگ سبک‌تر می‌شود؛ ظاهر و نوع افکت حفظ می‌شود، فقط تراکم ذرات متناسب با بار پردازشی تنظیم می‌شود.
+  return n>=1800?.28:n>=1500?.32:n>=1250?.38:n>=1000?.44:n>=750?.54:n>=500?.66:n>=300?.78:n>=150?.90:1;
+}
 function rebuildWeatherParticles(){
   weatherParticles.length=0;
   if(!map||!map.snowCells)return;
-  const k=1;
+  const k=weatherArmyScale();
   const nSnow=Math.min(240,Math.round(map.snowCells.length*.30*k)),nRain=Math.min(300,Math.round(map.rainCells.length*.36*k));
   for(let n=0;n<nSnow+nRain;n++){
     const rain=n>=nSnow,z=Math.random();
@@ -3799,7 +3846,7 @@ function rebuildWeatherParticles(){
 }
 function updateWeatherParticles(dt,now){
   if(!map||!map.snowF)return;
-  const sig=weatherCycle+'|full-quality';
+  const sig=weatherCycle+'|'+weatherArmyScale().toFixed(2); // فقط هنگام عبور از آستانهٔ واقعی بار، ذرات دوباره ساخته می‌شوند
   if(weatherMapRef!==map||weatherSig!==sig){weatherMapRef=map;weatherSig=sig;rebuildWeatherParticles();}
   // باد پایه + تندبادهای دوره‌ای که برف را می‌چرخاند و باران را مایل‌تر می‌کند
   weatherWind=Math.sin(now*.22)*28+Math.sin(now*.53)*15+Math.sin(now*1.17)*8;
@@ -3830,7 +3877,9 @@ function drawWeatherMist(c,now,left,right,top,bottom){
     const l=[];
     for(const rain of [false,true]){
       const list=rain?map.rainCells:map.snowCells;if(!list||!list.length)continue;
-      const n=Math.min(12,Math.max(2,Math.round(list.length/32)));
+      const army=S&&S.units?S.units.length:0;
+      const mistCap=army>=1500?5:army>=700?8:12;
+      const n=Math.min(mistCap,Math.max(2,Math.round(list.length/32)));
       for(let k=0;k<n;k++){
         const i=list[(Math.random()*list.length)|0];
         l.push({x:(i%map.cols+Math.random())*CELL,y:(((i/map.cols)|0)+Math.random())*CELL,r:CELL*(3+Math.random()*3.4),ph:Math.random()*6.283,a:rain?.10+Math.random()*.10:.09+Math.random()*.12,rain});
@@ -3908,7 +3957,7 @@ function drawWeatherParticles(c,now){
   }
   c.setTransform(M);
   c.restore();
-  if(map.snowCells.length)drawSnowSparkles(c,now,wk,left,right,top,bottom);
+  if(map.snowCells.length&&(!S||S.units.length<1500))drawSnowSparkles(c,now,wk,left,right,top,bottom);
   /* ---- باران: رگهٔ مایل با دم کم‌رنگ و سر روشن، در سه لایهٔ عمق؛ جهت با باد و تندباد عوض می‌شود ---- */
   const slope=weatherWind*.7+weatherBurst*1.3-12,lenK=.7+.3*wk;
   const cols3=['#9fc2da','#bddcf0','#e3f4ff'],wid=[.9,1.25,1.7],alp=[.28,.42,.62];
@@ -3934,8 +3983,11 @@ const rainSplash=[];
 function drawRainSplash(c,now){
   if(!map||!map.rainCells||!map.rainCells.length){rainSplash.length=0;return;}
   const left=(-view.ox)/view.scale-MAP_MARGIN,top=(-view.oy)/view.scale-MAP_MARGIN,right=left+view.cw/view.scale,bottom=top+view.ch/view.scale;
-  const q=renderQuality,cap=q===0?100:q===1?55:26,wk=clamp(.62/view.scale,1,2.4);
-  for(let n=0;n<(q===0?3:q===1?2:1)&&rainSplash.length<cap;n++){
+  const q=renderQuality,army=S&&S.units?S.units.length:0;
+  const weatherScale=weatherArmyScale();
+  const cap=Math.max(8,Math.round((q===0?100:q===1?55:26)*weatherScale)),wk=clamp(.62/view.scale,1,2.4);
+  const spawnCount=army>=1800?(frameN%4===0?1:0):army>=700?1:(q===0?3:q===1?2:1);
+  for(let n=0;n<spawnCount&&rainSplash.length<cap;n++){
     const i=map.rainCells[(Math.random()*map.rainCells.length)|0];
     const x=(i%map.cols+Math.random())*CELL,y=(((i/map.cols)|0)+Math.random())*CELL;
     if(x<left||x>right||y<top||y>bottom)continue;
@@ -4245,6 +4297,14 @@ function drawTower(c,t){
   if(!dead){
     c.fillStyle='#101813';c.fillRect(-17,-34,34,4);
     c.fillStyle=col;c.fillRect(-17,-34,34*t.hp/t.max,4);
+  }
+  // هشدار دیداری تا چند ثانیه پس از هر اصابت به ساختمان دفاعی بازیکن
+  if(!dead&&t.team===0&&hitAge<3.4){
+    const pulse=.72+.28*Math.sin(now*.018),yy=-49;
+    c.save();c.globalAlpha=pulse;c.shadowColor='#ff342b';c.shadowBlur=10;
+    c.fillStyle='#e3342f';c.strokeStyle='#fff0c2';c.lineWidth=1.5;
+    c.beginPath();c.moveTo(0,yy-11);c.lineTo(11,yy+8);c.lineTo(-11,yy+8);c.closePath();c.fill();c.stroke();
+    c.shadowBlur=0;c.fillStyle='#fff';c.font='900 13px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('!',0,yy+1);c.restore();
   }
   c.restore();
 }
@@ -4878,7 +4938,9 @@ function sampleRenderPerformance(ts){
   fpsEstimate=fpsEstimate*.62+instant*.38;
   const army=S&&S.units?S.units.length:0;
   // سطح پایه متناسب با تعداد مهره‌هاست؛ افت فریم واقعی یک یا دو سطح دیگر کم می‌کند.
-  const loadQuality=army>=900?2:army>=650?2:army>=400?1:0;
+  // از ۱۵۰۰ نیرو به بالا، سطح سبکِ رندر از ابتدا فعال می‌شود تا افت فریم
+  // منتظر پایین آمدن FPS نماند؛ مدل و انیمیشن اصلی نیروها حذف نمی‌شوند.
+  const loadQuality=army>=1500?3:army>=650?2:army>=400?1:0;
   const fpsQuality=fpsEstimate<30?3:fpsEstimate<42?2:fpsEstimate<54?1:0;
   const wanted=Math.max(loadQuality,fpsQuality);
   if(wanted>renderQuality){renderQuality=wanted;qualityHoldUntil=ts+900;}
@@ -4898,21 +4960,28 @@ function drawFlag(c,f,now){
   c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(0,20,10,3,0,0,Math.PI*2);c.fill();c.restore();
 }
 
+let terrainCameraKey='',terrainCameraChangedAt=0;
+function drawTerrainOptimized(c){
+  // چه دوربین ثابت باشد چه در حال حرکت، از لایهٔ صفحه‌ای استفاده می‌شود؛
+  // هنگام پن/حرکت، فقط بخش تازه‌نمایان‌شدهٔ زمین به‌روزرسانی می‌شود.
+  blitTerrainLayer(c);
+}
 function draw(){
   const c=ctx;
   c.setTransform(view.dpr,0,0,view.dpr,0,0);
   c.clearRect(0,0,view.cw,view.ch);
   if(!map||!S)return;
   c.setTransform(view.dpr*view.scale,0,0,view.dpr*view.scale,view.dpr*view.ox,view.dpr*view.oy);
-  blitTerrainLayer(c);
+  drawTerrainOptimized(c);
   c.save();c.translate(MAP_MARGIN,MAP_MARGIN);
   const nowSec=performance.now()/1000;
   // در نبردهای سنگین، تزئینات محیطی با نرخ پایین‌تری رسم می‌شوند تا بودجهٔ فریم برای نبرد بماند.
-  const heavyRender=renderQuality>=2;
+  const armyForWeather=S.units.length;
+  // افکت‌های اصلی آب‌وهوا هر فریم باقی می‌مانند؛ جزئیات تزئینی در بار سنگین
+  // با سطح کیفیت تطبیقی سبک می‌شوند تا بودجهٔ فریم برای مهره‌ها و دوربین بماند.
   // آب و بارش باید هر فریم رسم شوند؛ چون بوم پاک می‌شود، رد کردن فریم‌های رسم باعث چشمک‌زدن می‌شود.
   drawWaterFx(c,nowSec);
-  if(!heavyRender||frameN%2===0)drawSwayTrees(c,nowSec);
-  if(!heavyRender||frameN%3===0)drawMountainFx(c,nowSec);
+  // درخت‌ها و کوه‌ها کاملاً ثابت هستند؛ افکت حرکتی آن‌ها اجرا نمی‌شود.
   drawWeatherShade(c);
   const weatherDt=Math.min(.06,nowSec-weatherLast||0);
   weatherLast=nowSec;
@@ -5289,8 +5358,28 @@ $('#endAgain').addEventListener('click',startBattle);
 $('#endMap').addEventListener('click',()=>{backToSetup(true);startBattle();});
 $('#endEdit').addEventListener('click',()=>backToSetup(false));
 
+let incomingFlagsSignature='';
+function updateIncomingFlags(){
+  const box=$('#incomingFlags');if(!box||!S||!S.hq||!S.hq[0])return;
+  const playerHQ=S.hq[0],items=[];
+  if(playerHQ.hp>0&&S.aiFlag){
+    for(let team=1;team<S.aiFlag.length;team++){
+      const f=S.aiFlag[team];
+      if(!f||f.target!==0)continue;
+      // فقط پرچمی نمایش داده می‌شود که داخل محدودهٔ ساختمان اصلی بازیکن قرار گرفته باشد.
+      if(Math.hypot(f.x-playerHQ.x,f.y-playerHQ.y)<=HQ_BUILD_RADIUS)items.push(team);
+    }
+  }
+  const signature=items.join(',');
+  if(signature!==incomingFlagsSignature){
+    incomingFlagsSignature=signature;
+    box.innerHTML=items.map(team=>`<div class="incoming-flag" style="--flag-color:${TEAM_COL[team]}"><span class="pennant" aria-hidden="true"></span><span class="team-label">${TEAM_NAME[team]||('تیم '+fa(team))}</span></div>`).join('');
+  }
+  box.hidden=items.length===0;
+}
 function updateHUD(){
   if(!S)return;
+  updateIncomingFlags();
   let a=0,b=0;
   for(const u of S.units){if(u.hp<=0)continue;if(u.team)b++;else a++;}
   const attackWarn=$('#hqAttackIndicator');if(attackWarn){attackWarn.hidden=!(S.hq[0]&&S.hq[0].alert>0)&&!hqCameraFocus;attackWarn.setAttribute('aria-pressed',hqCameraFocus?'true':'false');attackWarn.title='هشدار حمله به خانه اصلی';}
@@ -5340,15 +5429,15 @@ function frame(ts){
   requestAnimationFrame(frame);
   const dt=Math.min(.25,(ts-last)/1000||0);last=ts;
   if(S&&S.phase==='battle'&&!cfg.paused&&!S.over){
-    // شبیه‌سازی با گام ثابت ۶۰ هرتز؛ افت فریم باعث کند شدن زمان بازی نمی‌شود.
-    // ارتش بزرگ: محاسبه با گام ۳۰ هرتز و حداکثر چند گام در هر فریم تا گوشی عقب نیفتد.
+    // گام شبیه‌سازی ثابت؛ برای ارتش بزرگ نرخ ۳۰ هرتز انتخاب می‌شود تا بار هر فریم کنترل شود.
+    // زمان سپری‌شده دیگر با سقف تعداد گام‌ها حذف نمی‌شود؛ عقب‌ماندگی به‌تدریج جبران خواهد شد.
     const armyCount=S.units.length;
-    const heavy=armyCount>=220, veryHeavy=armyCount>=900;
+    const heavy=armyCount>=220;
     const step=heavy?SIM_STEP*2:SIM_STEP;
-    const maxSteps=armyCount>=350?Math.ceil(2*(cfg.speed||1)):heavy?Math.ceil(2*(cfg.speed||1)):MAX_SIM_STEPS;
-    simAccumulator=Math.min(step*maxSteps,simAccumulator+dt*(cfg.speed||1));
+    const maxSteps=heavy?4:MAX_SIM_STEPS;
+    simAccumulator=Math.min(.75,simAccumulator+dt*(cfg.speed||1));
     let steps=0;
-    while(simAccumulator>=step-1e-4&&steps<maxSteps&&S&&S.phase==='battle'&&!S.over){
+    while(simAccumulator>=step-1e-4&&steps<maxSteps&&S&&S.phase==='battle'&&!cfg.paused&&!S.over){
       update(step);
       simAccumulator=Math.max(0,simAccumulator-step);
       steps++;
