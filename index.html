@@ -2,6 +2,12 @@
 .flag-btn{min-width:42px;font-size:1.35rem;line-height:1;touch-action:manipulation}
 .flag-btn.flag-placing{animation:flagBlink .55s infinite alternate;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 15px rgba(255,220,70,.85)}
 @keyframes flagBlink{from{opacity:.42;filter:brightness(.85)}to{opacity:1;filter:brightness(1.7)}}
+.nuke-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:54px;padding:2px 4px;line-height:1.1;touch-action:manipulation}
+.nuke-btn b{font-size:1.25rem}
+.nuke-btn small{font-size:.6rem;white-space:nowrap}
+.nuke-btn[aria-disabled="true"]{opacity:.45}
+.nuke-btn.cooling{background-image:linear-gradient(to top,rgba(0,0,0,.6) var(--cd),transparent var(--cd))}
+.nuke-btn.armed{animation:flagBlink .55s infinite alternate;box-shadow:0 0 0 2px #ffd83d,0 0 15px #ff5a1f}
 </style><meta name="game-build" content="stable-unified-blast-defense-range-hp-x2-varied-booms-cooldown-6"></head><body>
 <style>
 /* Layout: tactical map fills the stage; economy line and a two-row production grid sit in a bar below. */
@@ -300,7 +306,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div class="ctrls">
       <button class="stance atk" id="btnAtk" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg><span>حمله</span></button>
       <button class="stance def" id="btnDef" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg><span>دفاع</span></button>
-      <div class="tower-control"><button class="mini" id="btnTower">🛡️ ساختمان دفاعی</button><small id="towerCountLabel">هر نوع: ۰ از ۳</small><div class="defense-menu" id="defenseMenu" hidden></div></div><button class="mini flag-btn" id="btnFlag" title="تعیین مقصد حمله" aria-label="پرچم">🚩</button>
+      <div class="tower-control"><button class="mini" id="btnTower">🛡️ ساختمان دفاعی</button><small id="towerCountLabel">هر نوع: ۰ از ۳</small><div class="defense-menu" id="defenseMenu" hidden></div></div><button class="mini flag-btn" id="btnFlag" title="تعیین مقصد حمله" aria-label="پرچم">🚩</button><button class="mini nuke-btn" id="btnNuke" type="button" title="موشک هسته‌ای" aria-label="موشک هسته‌ای"><b>☢️</b><small id="nukePrice">۱۰۰۰</small></button>
     </div>
   </footer>
 </div>
@@ -1856,7 +1862,7 @@ function aiStartMoney(){return START_MONEY;}
 function rollCommit(){return COMMIT_MIN+Math.floor(Math.random()*(COMMIT_MAX-COMMIT_MIN+1));}
 function blankState(phase){
   const n=map.homes.length;
-  return {phase,units:[],hq:makeHQs(),flag:null,towers:[],defenseCooldowns:{},fx:[],smoke:[],parts:[],later:[],mk:[],scorch:[],time:0,over:false,
+  return {phase,nukes:[],nukeCost:NUKE_BASE,nukeMode:false,nukeReady:0,units:[],hq:makeHQs(),flag:null,towers:[],defenseCooldowns:{},fx:[],smoke:[],parts:[],later:[],mk:[],scorch:[],time:0,over:false,
     stats:{lost:0,killed:0,built:0},sawEmpty:false,eBuilt:false,
     money:START_MONEY,up:{},upPrice:{},aiUp:Array.from({length:n},()=>({})),aiUpPlan:Array(n).fill(null),eMoney:Array.from({length:n},()=>aiStartMoney()),aiAt:Array(n).fill(null),
     aiStance:Array(n).fill('defend'),aiStanceChangedAt:Array(n).fill(0),
@@ -3181,6 +3187,7 @@ function update(dt){
     });
     if(best){h.cd=.9;fire(h,best,13,'bullet');}else h.cd=.25;
   }
+  updateNukes(dt,true);
   /* حذف کامپیوتری که شهرش نابود شده */
   for(const h of S.hq){
     if(h.hp>0||h.out)continue;
@@ -3214,10 +3221,247 @@ function update(dt){
   for(const u of S.units)if(u.team)theirs++;
   if(theirs>0)S.sawEmpty=false;
   else if(!S.sawEmpty&&S.eBuilt&&S.hq.some((h,i)=>i&&h.hp>0)){S.sawEmpty=true;}
-  if(!S.over){
+  if(!S.over&&!S.nukes.some(n=>n.boom&&n.t<6)){ // تا دیده شدن انفجار، صفحهٔ پایان نمایش داده نمی‌شود
     if(S.hq.every((h,i)=>!i||h.hp<=0))finish(true);
     else if(S.hq[0].hp<=0)finish(false);
   }
+}
+
+/* ---------- موشک هسته‌ای ---------- */
+const NUKE_BASE=1000, NUKE_MULT=1.5, NUKE_COOLDOWN=120;
+const nukeWait=()=>Math.max(0,(S.nukeReady||0)-S.time);
+const NUKE_TRAIL_HOLD=3, NUKE_TRAIL_FADE=4; // ماندن و محو شدن خط دود پس از برخورد
+const NUKE_FLY=16, NUKE_WAVE=4.5, NUKE_LIFE=56; // ثانیه: پرواز، گسترش موج انفجار، محو شدن کامل
+function nukeRadius(){return clamp(Math.min(map.W,map.H)*.3,400,720);}
+function setNukeMode(on){
+  if(!S)return;
+  S.nukeMode=on;
+  if(on){cfg.buildTower=false;flagMode=false;$('#btnFlag').classList.remove('flag-placing');$('#defenseMenu').hidden=true;}
+  lastFlagTap=0;updateHUD();
+}
+function launchNuke(clientX,clientY){
+  if(S.money<S.nukeCost){setNukeMode(false);showTip('پول کافی برای موشک هسته‌ای نداری',1800);return;}
+  const r=stage.getBoundingClientRect();
+  let x=(clientX-r.left-view.ox)/view.scale-MAP_MARGIN,y=(clientY-r.top-view.oy)/view.scale-MAP_MARGIN;
+  if(V3.ok){const q=V3.pick(clientX,clientY);x=q.x;y=q.y;}
+  x=clamp(x,0,map.W);y=clamp(y,0,map.H);
+  S.nukeReady=S.time+NUKE_COOLDOWN;
+  S.money-=S.nukeCost;S.nukeCost=Math.round(S.nukeCost*NUKE_MULT);
+  // نقطهٔ شروع بیرون از نقشه، از سمتی که راه طولانی‌تری تا هدف دارد
+  const sx=x<map.W/2?map.W+320:-320, sy=clamp(y+(Math.random()-.5)*map.H*.6,0,map.H);
+  S.nukes.push({x,y,sx,sy,t:0,boom:false,R:nukeRadius(),hit:new Set(),seed:Math.random()*9});
+  setNukeMode(false);
+  showTip('☢️ موشک هسته‌ای شلیک شد!',2200);
+}
+function nukeDamage(n,o,wave,extra,scale,floor,apply){
+  if(n.hit.has(o))return;
+  const d=Math.hypot(o.x-n.x,o.y-n.y);
+  if(d>wave+extra)return;
+  n.hit.add(o);
+  const k=clamp(1-Math.max(0,d-extra)/n.R,0,1);
+  apply(o.max*(floor+scale*k*k));
+}
+// مرگ گروهی: فقط رد سوختگی، تا صدها انفجار جدا بازی را کند نکند
+function nukeKill(u){
+  if(u.t.air){die(u,{team:0});return;}
+  u.hp=0;if(u.team===0)S.stats.lost++;else S.stats.killed++;
+  S.scorch.push({x:u.x,y:u.y,r:u.t.r+4,t:0,seed:Math.random(),life:20});
+}
+/* غلظت دود (۱ تا ۰) و میزان پخش شدن آن؛ هم برای رسم و هم برای آسیب تشعشع */
+const NUKE_GAS_DPS=.12; // مهره‌ها و برج‌ها در دود کاملاً غلیظ: ۱۲٪ از جان کامل در هر ثانیه
+const NUKE_GAS_HQ_DPS=.006; // ساختمان اصلی: خیلی کمتر، تا با دود تنها نابود نشود
+const nukeSmokeFade=t=>Math.pow(1-clamp((t-12)/(NUKE_LIFE-12),0,1),2);
+const nukeSmokeSpread=t=>_sstep(12,NUKE_LIFE,t);
+function radiateNuke(n,dt){
+  const density=nukeSmokeFade(n.t)*_sstep(0,3,n.t); if(density<=0)return;
+  const r=n.R*(.46+.6*nukeSmokeSpread(n.t)); // دود پخش‌شده محدودهٔ بزرگ‌تری دارد
+  for(const u of S.units){
+    if(u.hp<=0||Math.hypot(u.x-n.x,u.y-n.y)>r+u.t.r)continue;
+    u.hp-=u.max*NUKE_GAS_DPS*density*dt;
+    if(u.hp<=0)nukeKill(u);
+  }
+  const inside=o=>o.hp>0&&Math.hypot(o.x-n.x,o.y-n.y)<=r+o.r;
+  for(const t of S.towers)if(inside(t)){t.hp-=t.max*NUKE_GAS_DPS*density*dt;if(t.hp<=0)die(t,{team:0});}
+  for(const h of S.hq)if(inside(h)){h.hp-=h.max*NUKE_GAS_HQ_DPS*density*dt;if(h.hp<=0)die(h,{team:0});}
+}
+function hitByNuke(n,wave){
+  const me={team:0};
+  for(const u of S.units){
+    if(u.hp<=0)continue;
+    nukeDamage(n,u,wave,u.t.r,3.4,.16,dmg=>{
+      u.hp-=dmg;u.flash=.3;
+      if(u.hp<=0)nukeKill(u);
+    });
+  }
+  for(const t of S.towers)if(t.hp>0)nukeDamage(n,t,wave,t.r,2.6,.16,dmg=>{t.hp-=dmg;t.hitT=performance.now();if(t.hp<=0)die(t,me);});
+  for(const h of S.hq)if(h.hp>0)nukeDamage(n,h,wave,h.r,.1375,.0125,dmg=>{
+    h.hp-=dmg;h.hitT=performance.now();h.alert=15;
+    if(h.team!==0)triggerAIDefense(h.team);
+    if(h.hp<=0)die(h,me);
+  });
+  for(const a of S.animals)if(!a.dead)nukeDamage(n,a,wave,a.r,3.4,.16,dmg=>{a.hp-=dmg;if(a.hp<=0)die(a,me);});
+}
+function updateNukes(dt,damage){
+  if(!S.nukes.length)return;
+  for(const n of S.nukes){
+    n.t+=dt;
+    if(!n.boom){
+      if(n.t<NUKE_FLY)continue;
+      n.boom=true;n.t=0;
+      S.scorch.push({x:n.x,y:n.y,r:n.R*.28,t:0,seed:Math.random(),life:75});
+    }
+    if(damage&&n.t<=NUKE_WAVE+.3)hitByNuke(n,n.R*nukeWave(n.t));
+    if(damage)radiateNuke(n,dt);
+  }
+  S.nukes=S.nukes.filter(n=>!n.boom||n.t<NUKE_LIFE);
+}
+function nukeWave(t){const p=clamp(t/NUKE_WAVE,0,1);return 1-Math.pow(1-p,2);}
+
+/* رسم موشک و انفجار روی بوم دوبعدی (هم در نمای سه‌بعدی و هم دوبعدی) */
+function nukeProject(x,y,h){
+  if(V3.ok)return V3.project(x,y,h);
+  const k=view.scale;return [(x+MAP_MARGIN)*k+view.ox,(y+MAP_MARGIN-h)*k+view.oy,k];
+}
+function nukeRing(c,x,y,r){
+  c.beginPath();let started=false;
+  for(let i=0;i<=56;i++){
+    const a=i/56*Math.PI*2,p=nukeProject(x+Math.cos(a)*r,y+Math.sin(a)*r,0);
+    if(!p)continue;
+    if(started)c.lineTo(p[0],p[1]);else{c.moveTo(p[0],p[1]);started=true;}
+  }
+}
+function nukeBall(c,x,y,h,r,stops,alpha){
+  const p=nukeProject(x,y,h);if(!p||alpha<=.01||r<=0)return;
+  const R=r*p[2],g=c.createRadialGradient(p[0],p[1],0,p[0],p[1],R);
+  for(const [o,col] of stops)g.addColorStop(o,col);
+  c.globalAlpha=Math.min(1,alpha);c.fillStyle=g;c.beginPath();c.arc(p[0],p[1],R,0,Math.PI*2);c.fill();c.globalAlpha=1;
+}
+function nukeFlightPos(n,p){
+  const q=p*p*(1.6-.6*p); // شروع آهسته و کمی شتاب در آخر
+  return {x:n.sx+(n.x-n.sx)*q,y:n.sy+(n.y-n.sy)*q,h:380*(1-q*q)+60*Math.sin(Math.PI*q)};
+}
+function drawNukeTrail(c,n,p,alpha){
+  if(alpha<=.01||p<=0)return;
+  const N=Math.max(2,Math.ceil(p*110)),pts=[];
+  for(let i=0;i<=N;i++){const q=nukeFlightPos(n,p*i/N);pts.push(nukeProject(q.x,q.y,q.h));}
+  c.lineCap='round';
+  for(let i=1;i<=N;i++){
+    const A=pts[i-1],B=pts[i];if(!A||!B)continue;
+    const age=1-i/N, w=1.2+3*age; // دود قدیمی‌تر پهن‌تر است
+    for(const [wid,al,col] of [[w*2,.2,'170,170,170'],[w*.8,.75,'232,232,232']]){
+      c.strokeStyle=`rgba(${col},${al*alpha})`;c.lineWidth=wid;c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1]);c.stroke();
+    }
+    if(i%3===0){ // پُف‌های نامنظم دود
+      const k=i*12.99+n.seed;c.fillStyle=`rgba(215,215,215,${.3*alpha})`;
+      c.beginPath();c.arc(B[0]+Math.sin(k)*w*.5,B[1]+Math.cos(k*1.7)*w*.5,w*.75,0,Math.PI*2);c.fill();
+    }
+  }
+}
+function drawMissile(c,n){
+  const p=clamp(n.t/NUKE_FLY,0,1);
+  // هشدار روی هدف
+  const pulse=.5+.5*Math.sin(n.t*6);
+  c.lineWidth=3;c.strokeStyle=`rgba(255,60,40,${.45+.45*pulse})`;nukeRing(c,n.x,n.y,n.R*.16*(1.15-.15*pulse));c.stroke();
+  c.setLineDash([8,8]);c.lineWidth=1.5;c.strokeStyle='rgba(255,200,60,.55)';nukeRing(c,n.x,n.y,n.R);c.stroke();c.setLineDash([]);
+  // دود: ابرهای نامنظمی که هرچه عقب‌تر می‌روند پهن‌تر و کم‌رنگ‌تر می‌شوند
+  drawNukeTrail(c,n,p,1);
+  const a=nukeFlightPos(n,p),b=nukeFlightPos(n,Math.max(0,p-.02));
+  const A=nukeProject(a.x,a.y,a.h),B=nukeProject(b.x,b.y,b.h);if(!A||!B)return;
+  c.save();c.translate(A[0],A[1]);c.scale(.25,.25); // اندازهٔ ثابت و خیلی کوچک در هر زومی
+  drawMissileBody(c,0,0,Math.atan2(A[1]-B[1],A[0]-B[0]),46,n.t);
+  c.restore();
+}
+function drawMissileBody(c,px,py,ang,L,t){
+  const W=L*.13, h=W/2;
+  const poly=pts=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();};
+  const metal=(half,stops)=>{const g=c.createLinearGradient(0,-half,0,half);for(const [o,col] of stops)g.addColorStop(o,col);return g;};
+  c.save();c.translate(px,py);c.rotate(ang);
+  // شعلهٔ موتور (سه لایه با لرزش)
+  const flick=1+.12*Math.sin(t*43)+.08*Math.sin(t*71);
+  c.globalCompositeOperation='lighter';
+  for(const [len,wid,c0,c1] of [[.85,1.05,'rgba(255,120,20,.75)','rgba(255,60,0,0)'],[.55,.7,'rgba(255,205,80,.95)','rgba(255,120,0,0)'],[.28,.42,'rgba(235,245,255,1)','rgba(140,190,255,0)']]){
+    const x0=-L*.54,x1=x0-L*len*flick,g=c.createLinearGradient(x0,0,x1,0);g.addColorStop(0,c0);g.addColorStop(1,c1);
+    c.fillStyle=g;c.beginPath();c.moveTo(x0,-h*wid*.7);c.quadraticCurveTo(x0-L*len*.3,-h*wid*1.5,x1,0);c.quadraticCurveTo(x0-L*len*.3,h*wid*1.5,x0,h*wid*.7);c.closePath();c.fill();
+  }
+  c.globalCompositeOperation='source-over';
+  c.lineJoin='round';c.strokeStyle='rgba(20,24,28,.85)';c.lineWidth=Math.max(.8,L*.007);
+  // بالک‌های دم و بالک‌های میانی
+  c.fillStyle='#3d464d';
+  for(const s of [-1,1]){
+    poly([[-L*.30,s*h*.9],[-L*.47,s*h*2.45],[-L*.55,s*h*2.45],[-L*.50,s*h*.9]]);c.fill();c.stroke();
+    poly([[L*.07,s*h*.9],[-L*.04,s*h*1.75],[-L*.10,s*h*1.75],[-L*.08,s*h*.9]]);c.fill();c.stroke();
+  }
+  // نازل
+  c.fillStyle=metal(h*.8,[[0,'#2a2d31'],[.35,'#777e84'],[1,'#121416']]);
+  poly([[-L*.49,-h*.6],[-L*.56,-h*.8],[-L*.56,h*.8],[-L*.49,h*.6]]);c.fill();c.stroke();
+  // بدنهٔ استوانه‌ای با سایه‌روشن فلزی
+  const body=metal(h,[[0,'#6d767e'],[.28,'#f4f6f7'],[.55,'#b9c0c5'],[1,'#41484f']]);
+  c.fillStyle=body;c.beginPath();
+  c.moveTo(-L*.50,-h);c.lineTo(L*.29,-h);
+  c.bezierCurveTo(L*.42,-h,L*.52,-h*.45,L*.55,0);
+  c.bezierCurveTo(L*.52,h*.45,L*.42,h,L*.29,h);
+  c.lineTo(-L*.50,h);c.closePath();c.fill();c.stroke();
+  // دماغهٔ تیره
+  c.fillStyle=metal(h,[[0,'#3a3f37'],[.3,'#8b9280'],[1,'#1d201b']]);c.beginPath();
+  c.moveTo(L*.34,-h*.97);c.bezierCurveTo(L*.44,-h*.9,L*.52,-h*.45,L*.55,0);c.bezierCurveTo(L*.52,h*.45,L*.44,h*.9,L*.34,h*.97);c.closePath();c.fill();
+  // نوارها و درزها
+  for(const [x,w,col] of [[.25,.035,'#e0b020'],[-.20,.022,'#a8271f'],[-.44,.03,'#30363c']]){c.fillStyle=col;c.globalAlpha=.92;c.fillRect(L*x,-h,L*w,W);c.globalAlpha=1;}
+  c.strokeStyle='rgba(30,36,42,.45)';c.lineWidth=Math.max(.6,L*.004);
+  for(const x of [-.34,-.08,.15]){c.beginPath();c.moveTo(L*x,-h);c.lineTo(L*x,h);c.stroke();}
+  // بالک رو به بیننده و برق فلز
+  c.fillStyle='#2f363c';poly([[-L*.32,0],[-L*.50,-h*.12],[-L*.55,0],[-L*.50,h*.12]]);c.fill();
+  c.strokeStyle='rgba(255,255,255,.65)';c.lineWidth=Math.max(.8,h*.13);c.beginPath();c.moveTo(-L*.48,-h*.45);c.lineTo(L*.32,-h*.45);c.stroke();
+  c.restore();
+}
+function drawNukeBlast(c,n){
+  const t=n.t,R=n.R,x=n.x,y=n.y;
+  // دود تا ثانیهٔ ۱۲ ثابت می‌ماند، بعد پخش می‌شود؛ زود کم‌رنگ و سپس خیلی آهسته محو می‌شود
+  const fade=nukeSmokeFade(t), spread=nukeSmokeSpread(t), grow=_sstep(0,3.5,t), rise=_sstep(.4,8,t);
+  // نور زمین
+  nukeBall(c,x,y,0,R*(.5+.6*grow),[[0,'rgba(255,230,150,.85)'],[.5,'rgba(255,120,30,.45)'],[1,'rgba(255,60,0,0)']],(1-_sstep(2,8,t))*.9);
+  // موج انفجار و گرد و غبار لبهٔ آن
+  const w=R*nukeWave(t),wa=1-_sstep(NUKE_WAVE*.65,NUKE_WAVE+1.5,t);
+  if(wa>.01){
+    c.lineWidth=18;c.strokeStyle=`rgba(255,140,50,${.35*wa})`;nukeRing(c,x,y,w);c.stroke();
+    c.lineWidth=5;c.strokeStyle=`rgba(255,248,225,${.95*wa})`;nukeRing(c,x,y,w);c.stroke();
+    for(let i=0;i<30;i++){const a=i/30*Math.PI*2+n.seed;
+      nukeBall(c,x+Math.cos(a)*w*.96,y+Math.sin(a)*w*.96,6,18+22*grow,[[0,'rgba(180,150,115,.8)'],[1,'rgba(120,100,80,0)']],wa*.7);}
+  }
+  // ستون دود
+  const top=R*.85*rise, hot=1-_sstep(1.5,6,t);
+  const smoke=[[0,'rgba(150,255,70,.95)'],[.65,'rgba(55,170,45,.72)'],[1,'rgba(25,100,30,0)']]; // دود سبز رادیواکتیو
+  const fire=[[0,'rgba(255,245,190,1)'],[.45,'rgba(255,145,35,.9)'],[1,'rgba(180,40,0,0)']];
+  for(let i=0;i<11;i++){
+    const u=i/10,hh=top*u,wob=Math.sin(i*2.4+t*.9+n.seed)*R*.025;
+    const dr=spread*R*.45,da=i*2.4+n.seed;
+    nukeBall(c,x+wob+Math.cos(da)*dr,y+Math.sin(da)*dr,hh*(1-.35*spread),R*(.13-.04*Math.sin(u*Math.PI))*(.4+.6*grow)*(1+spread*.9),smoke,fade);
+    nukeBall(c,x+wob,y,hh,R*.08*grow,fire,hot*.8);
+  }
+  // کلاهک قارچی
+  const cap=R*.24*(.35+.65*_sstep(0,6,t));
+  for(let i=0;i<14;i++){
+    const a=i/14*Math.PI*2+t*.12,out=1+spread*(1.8+.7*Math.sin(i*5.3+n.seed)),px=x+Math.cos(a)*cap*1.15*out,py=y+Math.sin(a)*cap*.8*out,hh=(top+Math.sin(i*3.1+t)*cap*.12)*(1-.3*spread);
+    nukeBall(c,px,py,hh,cap*.75*(1+spread*.7),smoke,fade);
+    if(i%2===0)nukeBall(c,px,py,hh-cap*.2,cap*.45,fire,hot*.75);
+  }
+  nukeBall(c,x,y,(top+cap*.3)*(1-.3*spread),cap*1.25*(1+spread),smoke,fade*(1-.5*spread));
+  nukeBall(c,x,y,top,cap*1.1,fire,hot);
+  // گوی آتش اولیه
+  nukeBall(c,x,y,R*.12*grow,R*(.12+.34*grow),[[0,'#fff'],[.3,'rgba(255,240,160,1)'],[.65,'rgba(255,120,20,.9)'],[1,'rgba(200,30,0,0)']],1-_sstep(2,5,t));
+}
+function drawNukes(c){
+  if(!S||!S.nukes||!S.nukes.length)return;
+  const d=view.dpr;
+  c.save();c.setTransform(d,0,0,d,0,0);c.globalCompositeOperation='source-over';
+  let flash=0;
+  for(const n of S.nukes){
+    if(!n.boom)drawMissile(c,n);
+    else{drawNukeBlast(c,n);flash=Math.max(flash,1-_sstep(.35,3.8,n.t));} // نور شدید اولیه که آرام محو می‌شود
+  }
+  if(flash>.005){c.globalAlpha=flash*.96;c.fillStyle='#fffbea';c.fillRect(0,0,view.cw,view.ch);}
+  // خط دود روی نور انفجار کشیده می‌شود تا پس از برخورد هم دیده شود
+  for(const n of S.nukes)if(n.boom)drawNukeTrail(c,n,1,1-_sstep(NUKE_TRAIL_HOLD,NUKE_TRAIL_HOLD+NUKE_TRAIL_FADE,n.t));
+  c.restore();
 }
 
 /* ---------- rendering ---------- */
@@ -5017,7 +5261,7 @@ function drawTerrainOptimized(c){
 }
 function draw(){
   const c=ctx;
-  if(V3.ok){V3.render(c);return;}
+  if(V3.ok){V3.render(c);drawNukes(c);return;}
   c.setTransform(view.dpr,0,0,view.dpr,0,0);
   c.clearRect(0,0,view.cw,view.ch);
   if(!map||!S)return;
@@ -5084,6 +5328,7 @@ function draw(){
   drawPlayerFlag(c,anim);
   drawPops(c);
   c.restore();
+  drawNukes(c);
 }
 function measure(){
   const r=stage.getBoundingClientRect();
@@ -5383,6 +5628,11 @@ function setPlayerFlagAt(clientX,clientY){
 }
 stage.addEventListener('click',e=>{
   if(e.target.closest('button,#end'))return;
+  if(S&&S.phase==='battle'&&!S.over&&S.nukeMode){
+    const now=e.timeStamp,dx=e.clientX-lastFlagTapX,dy=e.clientY-lastFlagTapY;
+    if(lastFlagTap&&now-lastFlagTap<420&&dx*dx+dy*dy<34*34){lastFlagTap=0;launchNuke(e.clientX,e.clientY);return;}
+    lastFlagTap=now;lastFlagTapX=e.clientX;lastFlagTapY=e.clientY;return;
+  }
   if(cfg.buildTower){tryPlaceTower(e.clientX,e.clientY);return;}
   if(S&&S.phase==='battle'&&flagMode){setPlayerFlagAt(e.clientX,e.clientY);return;}
   if(S&&S.phase==='battle'){
@@ -5407,6 +5657,16 @@ $('#menuResume').addEventListener('click',()=>{sfx.click();closeMenu();});
 $('#menuFinish').addEventListener('click',()=>{sfx.click();closeMenu();cfg.paused=false;finish(false);});
 $('#menuHome').addEventListener('click',()=>{sfx.click();$('#menuOv').hidden=true;cfg.paused=false;backToSetup(false);});
 
+$('#btnNuke').addEventListener('click',()=>{
+  if(!S||S.phase!=='battle'||S.over)return;
+  sfx.unlock();sfx.click();
+  if(S.nukeMode){setNukeMode(false);showTip('موشک هسته‌ای لغو شد',1200);return;}
+  if(nukeWait()>0){const w=Math.ceil(nukeWait());showTip('موشک بعدی تا '+fa(Math.floor(w/60))+':'+fa(String(w%60).padStart(2,'0'))+' دیگر آماده می‌شود',1800);return;}
+  if(S.money<S.nukeCost){showTip('برای موشک هسته‌ای '+fa(S.nukeCost)+' سکه لازم است',1800);return;}
+  setNukeMode(true);showTip('روی هدف دوبار ضربه بزن',2600);
+});
+// انتخاب پرچم یا ساختمان دفاعی، حالت موشک را لغو می‌کند
+for(const sel of ['#btnFlag','#defenseMenu'])$(sel).addEventListener('click',()=>{if(S&&S.nukeMode)setNukeMode(false);});
 $('#btnSound').addEventListener('click',e=>{sfx.unlock();const on=sfx.toggle();e.currentTarget.textContent=on?'🔊':'🔇';});
 $('#btnFlag').addEventListener('click',()=>{if(!S||S.phase!=='battle'||S.over)return;sfx.unlock();sfx.click();if(flagMode||S.flag){flagMode=false;S.flag=null;lastFlagTap=0;for(const u of S.units)if(u.team===0){if(u.order&&u.order.flag)u.order=null;u.pause=0;u.fightFlag=false;}$('#btnFlag').classList.remove('flag-placing');showTip('پرچم برداشته شد',1200);}else{flagMode=true;$('#btnFlag').classList.add('flag-placing');showTip('برای تعیین پرچم، یک‌بار روی نقشه بزن یا دوبار ضربه بزن',2600);}});
 function setStance(s,announce){
@@ -5475,6 +5735,15 @@ function updateHUD(){
   // نوار سبز تا زمان واریز درآمد بعدی پر می‌شود و بعد از واریز از نو شروع می‌کند.
   const incomePct=clamp(1-S.nextInc/INCOME_EVERY,0,1)*100;
   const fill=$('#incomeFill');if(fill){fill.style.width=incomePct.toFixed(2)+'%';$('#incomeBar').setAttribute('aria-valuenow',Math.round(incomePct));}
+  const nukeBtn=$('#btnNuke');if(nukeBtn){
+    nukeBtn.classList.toggle('armed',!!S.nukeMode);
+    nukeBtn.setAttribute('aria-pressed',S.nukeMode?'true':'false');
+    nukeBtn.setAttribute('aria-disabled',S.phase!=='battle'||S.money<S.nukeCost||nukeWait()>0);
+    const w=Math.ceil(nukeWait());
+    nukeBtn.classList.toggle('cooling',w>0);
+    nukeBtn.style.setProperty('--cd',(w/NUKE_COOLDOWN*100)+'%');
+    $('#nukePrice').textContent=w>0?'⏳'+fa(Math.floor(w/60))+':'+fa(String(w%60).padStart(2,'0')):fa(S.nukeCost);
+  }
   const towerBtn=$('#btnTower');if(towerBtn){
     towerBtn.disabled=S.phase!=='battle';
     towerBtn.classList.toggle('is-building',!!cfg.buildTower);
@@ -5523,7 +5792,7 @@ function frame(ts){
     simAccumulator=0;
     if(S&&S.phase==='battle')sfx.update(null);
     else if(S&&S.phase==='setup'){sfx.update(null);updateWildlife(dt,false);}
-    else if(S&&S.phase==='over'){sfx.update(null);for(const f of S.fx)f.t+=f.k==='boom'?dt*BOOM_SLOW:dt;S.fx=S.fx.filter(f=>f.t<f.max);updateParts(dt);}
+    else if(S&&S.phase==='over'){sfx.update(null);for(const f of S.fx)f.t+=f.k==='boom'?dt*BOOM_SLOW:dt;S.fx=S.fx.filter(f=>f.t<f.max);updateParts(dt);updateNukes(dt,false);}
   }
   // هدف رسم همیشه ۶۰ هرتز است؛ در ارتش بزرگ به‌جای قفل‌کردن FPS، کیفیت افکت‌های تزئینی کم می‌شود.
   const renderInterval=1000/60;
