@@ -273,7 +273,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
       <div class="sheet-opts"><span>اندازه نقشه</span><button class="cnt" data-size="small" aria-pressed="false">کوچک</button><button class="cnt" data-size="medium" aria-pressed="true">متوسط</button><button class="cnt" data-size="large" aria-pressed="false">بزرگ</button></div>
       <div class="sheet-opts"><span>تعداد کامپیوتر</span><button class="cnt" data-cnt="1" aria-pressed="true">۱</button><button class="cnt" data-cnt="2" aria-pressed="false">۲</button><button class="cnt" data-cnt="3" aria-pressed="false">۳</button><button class="cnt" data-cnt="4" aria-pressed="false">۴</button><button class="cnt" data-cnt="5" aria-pressed="false">۵</button></div>
       <div class="player-color-row" id="homePickHelp" style="display:block;text-align:center;line-height:1.9">📍 برای انتخاب خانه اصلی خودت، یک نقطه از زمین باز نقشه را لمس کن؛\nبقیه خانه‌ها متعلق به\nکامپیوترها خواهند بود.</div>
-      <div class="sheet-foot">
+      <div class="sheet-opts" id="colorPick" style="flex-wrap:wrap"><span>رنگ تو</span></div>
+<div class="sheet-foot">
         <button class="btn" id="btnMap">نقشه جدید</button>
         <button class="btn primary grow" id="btnStart">شروع نبرد</button>
       </div>
@@ -360,6 +361,7 @@ const TYPES=[
   {id:'jet',      name:'جنگنده',      desc:'سریع و برتر در نبرد هوایی',                 cost:220,hp:170,dmg:26,cd:.55,range:115,speed:140,vision:460,r:8, vsAir:1.6,fx:'aa',air:true,prefAir:true},
   {id:'bomber',   name:'بمب‌افکن',    desc:'بمباران منطقه‌ای زمین؛ به هوا نمی‌زند',     cost:240,hp:440,dmg:75,cd:3.4,range:22, speed:95,vision:340,r:11, vsAir:0, fx:'bomb',air:true,splash:36},
 ];
+for(const t of TYPES)t.range*=2; // برد شلیک همهٔ مهره‌ها دوبرابر
 // برد تیراندازی همهٔ مهره‌ها نصف نسخهٔ قبلی است؛ دید، آسیب، سرعت شلیک و سایر ویژگی‌ها ثابت می‌مانند.
 const UNIT_RANGE_MULTIPLIER=2;
 for(const unitType of TYPES)unitType.range*=UNIT_RANGE_MULTIPLIER;
@@ -2122,6 +2124,11 @@ function findTarget(u){
     const d=Math.hypot(t.x-u.x,t.y-u.y)-t.r;
     if(d<bs){bs=d;best=t;}
   }
+  for(const m of S.domes||[]){
+    if(m.team===u.team||m.hp<=0)continue;
+    const d=distEdge(u,m);
+    if(d<bs){bs=d;best=m;}
+  }
   for(const h of S.hq){
     if(h.team===u.team||h.hp<=0)continue;
     const d=distEdge(u,h);
@@ -2739,6 +2746,15 @@ function updateUnit(u,dt){
   const T=u.t;
   if(S.time<15){u.target=null;u.order=null;return;}
   u.cd-=dt; u.rt-=dt; if(u.flash>0)u.flash-=dt;
+  const rally=u.rally&&S.aiRally?.[u.team];
+  if(rally){
+    let e=u.target&&u.target.hp>0&&distEdge(u,u.target)<=T.range?u.target:null;
+    if(!e&&u.rt<=0){u.rt=(S.units.length>=900?.9:.3)+Math.random()*.3;const n=findTarget(u);if(n&&distEdge(u,n)<=Math.max(T.range,200))e=n;}
+    u.target=e;u.order=null;u.pause=0;
+    if(e&&distEdge(u,e)<=T.range)shoot(u,e);
+    else{const g=e||rally;stepToward(u,g.x,g.y,dt);}
+    return;
+  }
   // هنگام حمله به شهر، نیروهای کامپیوتر بدون درگیری به سمت خانه اصلی عقب‌نشینی می‌کنند.
   if(u.team>0&&S.aiRetreatUntil&&S.aiRetreatUntil[u.team]>S.time){
     u.target=null;u.order=null;u.pause=0;
@@ -2790,7 +2806,7 @@ function updateUnit(u,dt){
       }else if(Math.hypot(tg.x-S.flag.x,tg.y-S.flag.y)>zone)tg=null;
     }
   }
-  const aiF=!defend&&u.team>0?S.aiFlag[u.team]:null;
+  const aiF=!defend&&u.team>0&&!S.aiFlag[u.team]?.defense?S.aiFlag[u.team]:null;
   if(aiF&&tg){
     // تا رسیدن به پرچم فقط با دشمنی که سر راه است (یا برجی که به او شلیک می‌کند) درگیر می‌شود
     const onWay=distEdge(u,tg)<=Math.max(T.range*1.6,T.range+60)||(tg.tower&&Math.hypot(tg.x-u.x,tg.y-u.y)<=tg.range+20);
@@ -3092,8 +3108,41 @@ function aiTargetScore(team,e){
   // هرچه کمتر، بهتر: نزدیک، آسیب‌دیده و کم‌دفاع
   return dist*2+(e.hp/e.max)*.9+Math.min(2,guard/Math.max(10,army))*.8;
 }
+/* دفاع هوشمند کامپیوتر: پرچم روی مهاجمان و فرستادن نیرو به همان‌جا */
+function updateAIRally(){
+  if(S.time<(S.aiRallyAt||0))return;
+  S.aiRallyAt=S.time+1;
+  const rallies=S.aiRally||(S.aiRally=[]),now=performance.now();
+  for(let i=1;i<S.hq.length;i++){
+    const h=S.hq[i];
+    const own=h.hp>0?[h,...S.towers.filter(t=>t.team===i&&t.hp>0),...(S.domes||[]).filter(m=>m.team===i&&m.hp>0)]:[];
+    const threats=[];let top=null,best=0;
+    for(const e of S.units){
+      if(!own.length||e.team===i||e.hp<=0)continue;
+      const t=e.target,hitting=!!t&&own.includes(t)&&distEdge(e,t)<=e.t.range+30;
+      const near=Math.hypot(e.x-h.x,e.y-h.y)<HQ_BUILD_RADIUS||own.some(o=>distEdge(e,o)<260);
+      if(!hitting&&!near)continue;
+      threats.push(e);
+      const score=(hitting?3:1)-Math.hypot(e.x-h.x,e.y-h.y)/Math.hypot(map.W,map.H);
+      if(!top||score>best){top=e;best=score;}
+    }
+    const mine=S.units.filter(u=>u.team===i&&u.hp>0);
+    for(const u of mine)u.rally=false;
+    if(!top){
+      if(rallies[i]){rallies[i]=null;S.aiFlag[i]=null;resetOrders(i);}
+      continue;
+    }
+    const group=threats.filter(e=>Math.hypot(e.x-top.x,e.y-top.y)<260);
+    const x=group.reduce((v,e)=>v+e.x,0)/group.length,y=group.reduce((v,e)=>v+e.y,0)/group.length;
+    rallies[i]=S.aiFlag[i]={team:i,target:top.team,x,y,defense:true,next:0};
+    // به اندازهٔ تهدید نیرو می‌فرستد (نزدیک‌ترین‌ها) تا کل ارتش بیهوده برنگردد
+    mine.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+    for(const u of mine.slice(0,Math.max(12,threats.length*3)))u.rally=true;
+  }
+}
 function updateAIFlags(){
   for(let i=1;i<S.hq.length;i++){
+    if(S.aiRally?.[i])continue; // پرچم دفاعی اولویت دارد
     const h=S.hq[i],old=S.aiFlag[i];
     if(h.hp<=0||S.aiStance[i]!=='attack'){
       if(old){S.aiFlag[i]=null;resetOrders(i);}
@@ -3181,7 +3230,7 @@ function update(dt){
   const teamCounts=rebuildUnitSpatial();
   updateCommitment(teamCounts);
   intrusionClock-=dt;
-  if(intrusionClock<=0){intrusionClock=S.units.length>=1100?.48:S.units.length>=700?.34:S.units.length>=400?.24:.16;updateIntrusions();updateAIFlags();}
+  if(intrusionClock<=0){intrusionClock=S.units.length>=1100?.48:S.units.length>=700?.34:S.units.length>=400?.24:.16;updateIntrusions();updateAIRally();updateAIFlags();}
   for(let i=1;i<S.hq.length;i++){
     const h=S.hq[i];
     // وقتی جان خانه اصلی برای نخستین بار به کمتر از ۶۰٪ برسد، فقط یک بار کمک‌هزینه می‌گیرد.
@@ -3252,7 +3301,8 @@ function update(dt){
     h.out=true;
     if(h.team===0)continue;
     for(const u of S.units)if(u.team===h.team&&u.hp>0){u.hp=0;S.stats.killed++;addExplosion(u.x,u.y,.6,20,0,0,TEAM_COL[u.team]);}
-    for(const t of S.towers)if(t.team===h.team&&t.hp>0){t.hp=0;addExplosion(t.x,t.y,.8,30,0,0,TEAM_COL[t.team]);}
+    for(const m of S.domes||[])if(m.team===h.team)m.hp=0;
+  for(const t of S.towers)if(t.team===h.team&&t.hp>0){t.hp=0;addExplosion(t.x,t.y,.8,30,0,0,TEAM_COL[t.team]);}
     const prize=h.rewardTo==null?'':h.rewardTo===0?` ${fa(HQ_REWARD)} پول پاداش گرفتی!`:` بازیکن ${TEAM_NAME[h.rewardTo]} ${fa(HQ_REWARD)} پول پاداش گرفت.`;
     showTip(`شهر ${TEAM_NAME[h.team]} نابود شد!${prize}`,4500);
   }
@@ -3316,7 +3366,7 @@ function spawnNuke(x,y,team){
 }
 /* ---------- موشک هسته‌ای کامپیوتر: هر ۲ تا ۵ دقیقه، با پول خودش ---------- */
 function aiNukeDelay(){return 120+Math.random()*180;}
-const AI_NUKE_SHARE=.3, AI_NUKE_ARMY=80; // سهم پس‌انداز از پول هر نوبت؛ حداقل نیرو برای هدف گرفتن ارتش
+const AI_NUKE_SHARE=.3, AI_NUKE_ARMY=40; // سهم پس‌انداز از پول هر نوبت؛ حداقل نیرو برای هدف گرفتن ارتش
 function aiSaveForNuke(team){
   const need=S.aiNukeCost[team]-S.aiNukeSave[team];
   if(need<=0)return;
@@ -3332,7 +3382,7 @@ function aiDome(team){
   if(S.time>=at[team]){
     at[team]=S.time+AI_DOME_EVERY;
     // اگر حریف پول موشک داشته باشد، احتمال ساخت بیشتر است
-    if(!domes.some(m=>m.team===team&&m.charges>0))want[team]=Math.random()<(S.money>=NUKE_BASE*.75?.8:.45);
+    if(!domes.some(m=>m.team===team&&m.charges>0&&m.hp>0))want[team]=Math.random()<(S.money>=NUKE_BASE*.75?.8:.45);
   }
   if(!want[team])return;
   const put=Math.min(DOME_COST-save[team],Math.max(0,S.eMoney[team])*AI_NUKE_SHARE);
@@ -3341,7 +3391,7 @@ function aiDome(team){
   for(let i=0;i<30;i++){
     const a=Math.random()*Math.PI*2,d=70+Math.random()*130,x=h.x+Math.cos(a)*d,y=h.y+Math.sin(a)*d;
     if(x<24||x>map.W-24||y<30||y>map.H-30||isBlockedPt(x,y)||!inTerritory(team,x,y))continue;
-    domes.push({x,y,team,charges:2,gone:0});save[team]=0;want[team]=false;
+    domes.push({x,y,team,charges:2,gone:0,tower:true,dome:true,r:30,hp:DOME_HP,max:DOME_HP});save[team]=0;want[team]=false;
     showTip(`🛡️ بازیکن ${TEAM_NAME[team]} پدافند هسته‌ای ساخت`,3000);return;
   }
 }
@@ -3648,6 +3698,7 @@ function drawNeonFlags(c){
 }
 /* ---------- پدافند هسته‌ای: دو رهگیری، سپس محو و حذف ---------- */
 const DOME_COST=2000, DOME_COOLDOWN=120, DOME_FADE=3, DOME_SHOT=.9, DOME_FALL=1.3;
+const DOME_HP=6000;
 const domeRange=()=>DEFENSE_TYPES.cannon.range*2;
 const domeWait=()=>Math.max(0,(S.domeReady||0)-S.time);
 function setDomeMode(on){
@@ -3662,22 +3713,22 @@ function buildDome(clientX,clientY){
   if(S.money<DOME_COST||domeWait()>0){setDomeMode(false);return;}
   if(x<24||x>map.W-24||y<30||y>map.H-30||isBlockedPt(x,y)||!inTerritory(0,x,y)){showTip('اینجا نمی‌شود ساخت؛ داخل قلمرو خودت را انتخاب کن',1800);return;}
   S.money-=DOME_COST;S.domeReady=S.time+DOME_COOLDOWN;
-  (S.domes||(S.domes=[])).push({x,y,team:0,charges:2,gone:0});
+  (S.domes||(S.domes=[])).push({x,y,team:0,charges:2,gone:0,tower:true,dome:true,r:30,hp:DOME_HP,max:DOME_HP});
   sfx.tower(x,y);setDomeMode(false);showTip('🛡️ پدافند هسته‌ای ساخته شد',1800);
 }
 function updateDomes(dt,damage){
   const domes=S.domes||(S.domes=[]),shots=S.shots||(S.shots=[]),debris=S.debris||(S.debris=[]);
   if(damage)for(const m of domes){
-    if(m.charges<=0)continue;
+    if(m.charges<=0||m.hp<=0)continue;
     for(const n of S.nukes){
       if(n.boom||n.caught||n.team===m.team||n.t<NUKE_FLY*.45)continue;
       const q=nukeFlightPos(n,Math.min(1,n.t/NUKE_FLY)),R=domeRange();
-      if(Math.hypot(q.x-m.x,q.y-m.y)>R&&Math.hypot(n.x-m.x,n.y-m.y)>R)continue;
+      if(Math.hypot(q.x-m.x,q.y-m.y)>R)continue; // فقط موشکی که وارد خط دور ساختمان شده
       n.caught=true;m.charges--;shots.push({x:m.x,y:m.y,n,t:0});
       if(m.charges<=0)break;
     }
   }
-  for(const m of domes)if(m.charges<=0)m.gone+=dt;
+  for(const m of domes){if(m.charges<=0)m.hp=0;if(m.hp<=0)m.gone+=dt;}
   S.domes=domes.filter(m=>m.gone<DOME_FADE);
   for(const o of shots){
     o.t+=dt;if(o.t<DOME_SHOT&&!o.n.boom&&o.n.t<NUKE_FLY-.05)continue;
@@ -3708,6 +3759,16 @@ function drawDomes(c){
     nukeRing(c,m.x,m.y,domeRange());c.stroke();
   }
   c.globalAlpha=1;
+  for(const m of S.domes){ // دایرهٔ سفید به تعداد پدافند باقی‌مانده + نوار جان
+    if(m.hp<=0)continue;
+    const p=nukeProject(m.x,m.y,70);if(!p)continue;
+    const k=clamp(p[2],.6,1.6),rad=4*k;
+    c.fillStyle='#fff';c.strokeStyle='rgba(0,0,0,.65)';c.lineWidth=1.5;
+    for(let i=0;i<m.charges;i++){c.beginPath();c.arc(p[0]+(i-(m.charges-1)/2)*rad*2.8,p[1],rad,0,Math.PI*2);c.fill();c.stroke();}
+    const w=34*k,y=p[1]+rad+3;
+    c.fillStyle='rgba(0,0,0,.6)';c.fillRect(p[0]-w/2,y,w,4*k);
+    c.fillStyle=TEAM_COL[m.team];c.fillRect(p[0]-w/2,y,w*clamp(m.hp/m.max,0,1),4*k);
+  }
   for(const o of S.shots||[]){ // موشک رهگیر خیلی کوچک
     const a=Math.min(1,o.t/DOME_SHOT),q=nukeFlightPos(o.n,Math.min(1,o.n.t/NUKE_FLY));
     const at=f=>nukeProject(o.x+(q.x-o.x)*f,o.y+(q.y-o.y)*f,85+(q.h-85)*f);
@@ -5979,6 +6040,16 @@ $('#btnAtk').addEventListener('click',()=>setStance('attack',true));
 $('#btnDef').addEventListener('click',()=>setStance('defend',true));
 $('#btnMap').addEventListener('click',()=>newMap(nextSeed()));
 $('#btnStart').addEventListener('click',()=>{startBattle();});
+/* انتخاب رنگ: رنگ و نام انتخاب‌شده با تیم ۰ جابه‌جا می‌شود تا رنگ تکراری پیش نیاید */
+{const box=$('#colorPick'),all=TEAM_COL.slice(),names=TEAM_NAME.slice();
+ const mark=()=>{for(const b of box.querySelectorAll('button')){const on=b.dataset.color===TEAM_COL[0];b.setAttribute('aria-pressed',on);b.style.boxShadow=on?'0 0 0 3px #fff':'none';}};
+ all.forEach((col,i)=>{const b=document.createElement('button');b.type='button';b.dataset.color=col;b.setAttribute('aria-label',names[i]);
+  b.style.cssText=`width:28px;height:28px;margin:3px;border-radius:50%;border:2px solid #0006;background:${col}`;
+  b.addEventListener('click',()=>{if(S&&S.phase!=='setup')return;const j=TEAM_COL.indexOf(col);
+   [TEAM_COL[0],TEAM_COL[j]]=[TEAM_COL[j],TEAM_COL[0]];[TEAM_NAME[0],TEAM_NAME[j]]=[TEAM_NAME[j],TEAM_NAME[0]];
+   terrainLayerKey=null;const dot=$('.dot.b');if(dot)dot.style.background=col;mark();});
+  box.appendChild(b);});
+ mark();}
 $('#endAgain').addEventListener('click',startBattle);
 $('#endView').addEventListener('click',()=>{sfx.click();$('#end').hidden=true;$('#bar').classList.add('off');$('#endClose').hidden=false;});
 $('#endClose').addEventListener('click',()=>{sfx.click();backToSetup(false);});
@@ -6089,11 +6160,12 @@ function frame(ts){
     const armyCount=S.units.length;
     const heavy=armyCount>=220;
     // اگر دستگاه کند باشد یا ارتش خیلی بزرگ شود، نرخ منطق ۲۰ هرتز می‌شود تا سرعت بازی ثابت بماند.
-    const step=armyCount>=1200||simCost>9?SIM_STEP*3:heavy?SIM_STEP*2:SIM_STEP;
+    let step=armyCount>=1200||simCost>9?SIM_STEP*3:heavy?SIM_STEP*2:SIM_STEP;
     // وقتی منطق سبک است، فریم‌های کند جبران می‌شوند تا بازی آهسته نشود.
-    const maxSteps=heavy?(simCost<8?Math.ceil(.25/step):4):MAX_SIM_STEPS;
+    let maxSteps=heavy?(simCost<8?Math.ceil(.25/step):4):MAX_SIM_STEPS;
         simAccumulator=Math.min(.75,simAccumulator+dt*(cfg.speed||1));
     let steps=0;
+    if(armyCount>=800){step=clamp(dt*(cfg.speed||1),SIM_STEP*2,.12);maxSteps=simCost>12?1:2;}
     while(simAccumulator>=step-1e-4&&steps<maxSteps&&S&&S.phase==='battle'&&!cfg.paused&&!S.over){
       for(const u of S.units){u.px=u.x;u.py=u.y;}
       lerpStep=step;const t0=performance.now();update(step);simCost=simCost*.9+(performance.now()-t0)*.1;
@@ -6312,30 +6384,30 @@ V3=(()=>{
     // پدافند هسته‌ای: ساختمان دفاعی سه‌بعدی با بدنه مکعبی و سقف صاف؛ بدون گنبد یا استوانه بالایی
     mesh('nukeDome',B=>{
       // سکوی بتنی چندلایه و مسیر دسترسی
-      B.box(0,1,0,76,2.2,66,'#294f78');B.box(0,2.3,0,68,1.2,58,'#6f9bc2');
-      B.box(0,3.2,0,60,1,50,'#244665');
+      B.box(0,1,0,76,2.2,66,[0.57,0.57,0.57,1]);B.box(0,2.3,0,68,1.2,58,[1.15,1.15,1.15,1]);
+      B.box(0,3.2,0,60,1,50,[0.5,0.5,0.5,1]);
       // حجم اصلی ساختمان با دیوارهای ضخیم و گوشه‌های تقویت‌شده
-      B.box(0,20,0,43,32,34,'#477da8');
-      B.box(0,36,0,44,2.2,35,'#a8c8e2');
-      B.box(0,37.5,0,39,1.2,30,'#294d6c');
+      B.box(0,20,0,43,32,34,[0.89,0.89,0.89,1]);
+      B.box(0,36,0,44,2.2,35,[1.25,1.25,1.25,1]);
+      B.box(0,37.5,0,39,1.2,30,[0.55,0.55,0.55,1]);
       // نمای جلویی و پنل‌های زرهی
-      B.box(0,20,17.4,34,25,1.4,'#315d80');
-      B.box(-12,21,18.3,7,16,.7,'#80a9ca');B.box(0,21,18.3,7,16,.7,'#80a9ca');B.box(12,21,18.3,7,16,.7,'#80a9ca');
-      B.box(0,8,18.5,9,13,1.2,'#172f49');B.box(0,8.5,19.3,6,10,.5,'#87928c');
+      B.box(0,20,17.4,34,25,1.4,[0.66,0.66,0.66,1]);
+      B.box(-12,21,18.3,7,16,.7,[1.25,1.25,1.25,1]);B.box(0,21,18.3,7,16,.7,[1.25,1.25,1.25,1]);B.box(12,21,18.3,7,16,.7,[1.25,1.25,1.25,1]);
+      B.box(0,8,18.5,9,13,1.2,[0.33,0.33,0.33,1]);B.box(0,8.5,19.3,6,10,.5,'#87928c');
       // پنجره‌های باریک محافظت‌شده در دو طرف
-      for(const x of [-16,16]){B.box(x,25,18.25,3.2,7,.6,'#183b5a');B.box(x,25,18.7,1,7,.3,'#b6d2e6');}
+      for(const x of [-16,16]){B.box(x,25,18.25,3.2,7,.6,[0.41,0.41,0.41,1]);B.box(x,25,18.7,1,7,.3,[1.25,1.25,1.25,1]);}
       // اتاقک فرمان مستطیلی روی سقف، بدون گنبد
-      B.box(0,44,-1,25,12,21,'#527fa5');
-      B.box(0,50,-1,26,1.8,22,'#a8c8e2');
-      B.box(0,45,10,20,8,.8,'#244a6b');
-      for(const x of [-8,0,8])B.box(x,45,10.6,3.2,5,.5,'#b6d2e6');
+      B.box(0,44,-1,25,12,21,[0.92,0.92,0.92,1]);
+      B.box(0,50,-1,26,1.8,22,[1.25,1.25,1.25,1]);
+      B.box(0,45,10,20,8,.8,[0.52,0.52,0.52,1]);
+      for(const x of [-8,0,8])B.box(x,45,10.6,3.2,5,.5,[1.25,1.25,1.25,1]);
       // اتاقک‌های تجهیزات جانبی و راهروهای اتصال
-      B.box(29,11,0,15,18,23,'#315c7e');B.box(29,20,0,16,1.6,24,'#9dbbd2');
-      B.box(-29,10,2,14,16,21,'#3c6d94');B.box(-29,18,2,15,1.5,22,'#9dbbd2');
-      B.box(20,7,0,12,7,14,'#244b6b');B.box(-20,7,1,12,7,14,'#244b6b');
+      B.box(29,11,0,15,18,23,[0.65,0.65,0.65,1]);B.box(29,20,0,16,1.6,24,[1.25,1.25,1.25,1]);
+      B.box(-29,10,2,14,16,21,[0.77,0.77,0.77,1]);B.box(-29,18,2,15,1.5,22,[1.25,1.25,1.25,1]);
+      B.box(20,7,0,12,7,14,[0.52,0.52,0.52,1]);B.box(-20,7,1,12,7,14,[0.52,0.52,0.52,1]);
       // دریچه‌ها و پنل‌های تهویه روی دیوارهای جانبی
-      for(const x of [-12,-6,0,6,12])B.box(x,13,-17.8,3.5,4,.5,'#172f49');
-      for(const z of [-7,-2,3,8])B.box(36,12,z,1,3,3,'#a7c5dd');
+      for(const x of [-12,-6,0,6,12])B.box(x,13,-17.8,3.5,4,.5,[0.33,0.33,0.33,1]);
+      for(const z of [-7,-2,3,8])B.box(36,12,z,1,3,3,[1.25,1.25,1.25,1]);
       // دکل‌های ارتباطی باریک در کناره سقف، نه روی مرکز ساختمان
       B.cyl(-31,26,-18,.8,.8,45,METAL,8);B.box(-31,47,-18,12,.7,.7,METAL);B.box(-31,26,-18,.7,.8,12,METAL);
       B.cyl(31,23,17,.8,.8,38,DARK,8);B.box(31,42,17,10,.7,.7,METAL);
@@ -6535,7 +6607,7 @@ V3=(()=>{
       c.globalAlpha=.22;c.lineWidth=2.5;c.stroke();c.globalAlpha=.07;c.lineWidth=7;c.stroke();
     }
     for(const m of S.domes||[]){ // برد پدافند هسته‌ای، کم‌رنگ
-      if(m.charges<=0)continue;c.strokeStyle=TEAM_COL[m.team];c.beginPath();c.arc(m.x,m.y,domeRange(),0,TAU);
+      if(m.charges<=0||m.hp<=0)continue;c.strokeStyle=TEAM_COL[m.team];c.beginPath();c.arc(m.x,m.y,domeRange(),0,TAU);
       c.globalAlpha=.22;c.lineWidth=2.5;c.stroke();c.globalAlpha=.07;c.lineWidth=7;c.stroke();
     }
     const pulse=.78+.22*Math.sin(performance.now()/190);
