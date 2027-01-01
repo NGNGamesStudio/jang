@@ -2208,7 +2208,10 @@ function findTarget(u){
       const gy=u.y<y0?y0-u.y:u.y>y0+cell?u.y-y0-cell:0;
       if(gx*gx+gy*gy>scan2)continue;
       const bucket=grid.get(cy*cols+cx);if(!bucket)continue;
-      for(const o of bucket){
+      // خانهٔ خیلی شلوغ در ارتش بزرگ نمونه‌برداری می‌شود تا هدف‌گیری سنگین نشود.
+      const st=S.units.length>=700&&bucket.length>10?Math.ceil(bucket.length/10):1;
+      for(let i=st>1?Math.floor(Math.random()*st):0;i<bucket.length;i+=st){
+        const o=bucket[i];
         if(o.hp<=0||mult(T,o)<=0)continue;
         const ox=o.x-u.x,oy=o.y-u.y;
         let d=Math.sqrt(ox*ox+oy*oy)-o.t.r;
@@ -5653,13 +5656,18 @@ function adaptiveRenderDpr(armySize,fps=60){
   let loadCap=armySize>=1000?.50:armySize>=900?.54:armySize>=700?.62:armySize>=500?.73:armySize>=300?.84:armySize>=150?.93:1;
   const fpsCap=fps<18?.66:fps<22?.74:fps<26?.82:fps<30?.89:fps<36?.95:1;
   loadCap*=fpsCap;
-  return Math.max(.55,Math.min(native,native*zoomFactor,native*loadCap));
+  const res=Math.max(.55,Math.min(native,native*zoomFactor,native*loadCap));
+  // نبرد خیلی بزرگ روی دستگاهی که کم آورده: وضوح حداکثر ۱ تا کارت گرافیک عقب نماند.
+  return armySize>=900&&fps<45?Math.min(res,fps<30?.8:1):res;
 }
 function syncAdaptiveResolution(){
   if(!view.cw||!view.ch||!view.baseScale)return;
   const army=S&&S.units?S.units.length:0;
   const next=adaptiveRenderDpr(army,fpsEstimate);
-  if(Math.abs(next-view.dpr)<.045)return;
+  // تغییر اندازهٔ بوم پرهزینه است؛ حداکثر هر ۲ ثانیه یک بار تا دوربین مکث نکند.
+  const t=performance.now();
+  if(Math.abs(next-view.dpr)<.08||t-adaptiveDprLast<2000)return;
+  adaptiveDprLast=t;
   view.dpr=next;
   cv.width=Math.max(1,Math.round(view.cw*view.dpr));
   cv.height=Math.max(1,Math.round(view.ch*view.dpr));
@@ -6284,7 +6292,8 @@ function frame(ts){
     let maxSteps=heavy?(simCost<8?Math.ceil(.25/step):4):MAX_SIM_STEPS;
         simAccumulator=Math.min(.75,simAccumulator+dt*(cfg.speed||1));
     let steps=0;
-    if(armyCount>=800){step=clamp(dt*(cfg.speed||1),SIM_STEP*2,.12);maxSteps=simCost>12?1:2;}
+    // ارتش بزرگ: منطق با گام ثابت ۱۰ تا ۲۰ هرتز؛ درون‌یابی حرکت را نرم نگه می‌دارد و سرعت بازی ثابت می‌ماند.
+    if(armyCount>=800){step=simCost>22?.1:simCost>11?.075:.05;maxSteps=simCost>22?2:3;}
     while(simAccumulator>=step-1e-4&&steps<maxSteps&&S&&S.phase==='battle'&&!cfg.paused&&!S.over){
       for(const u of S.units){u.px=u.x;u.py=u.y;}
       lerpStep=step;const t0=performance.now();update(step);simCost=simCost*.9+(performance.now()-t0)*.1;
@@ -6315,7 +6324,7 @@ V3=(()=>{
   const TAU=Math.PI*2, DEG=Math.PI/180, FOV=34*DEG, TILT0=52*DEG, TILT_MIN=36*DEG, TILT_MAX=84*DEG;
   view.yaw=0;view.tilt=TILT0;
   const glc=document.createElement('canvas');glc.setAttribute('aria-hidden','true');
-  const gl=glc.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+  const gl=glc.getContext('webgl2',{antialias:(window.devicePixelRatio||1)<2,alpha:false,powerPreference:'high-performance'});
   if(!gl)return {ok:false};
   stage.insertBefore(glc,cv);
 
@@ -6605,6 +6614,9 @@ V3=(()=>{
   /* ---------- جنگل، کوه و خانه‌ها (ثابت؛ دسته‌بندی برای حذف خارج از دید) ---------- */
   /* مدل‌های سبک برای صحنهٔ شلوغ (هر کدام چند جعبه) */
   function buildLod(){
+    mesh('farTree',B=>{B.box(0,11,0,11,14,11,OLIVE);B.box(0,21,0,6,8,6,OLIVE);});
+    mesh('farBlock',B=>{B.box(0,19,0,22,38,20,TEAM);B.box(0,39,0,24,2.4,22,'#454f59');});
+    mesh('far',B=>{B.box(0,6,0,13,10,10,TEAM,.9);});
     mesh('lo_man',B=>{B.box(0,6,0,3.8,11,5.4,TEAM,.8);B.box(0,13.6,0,3.6,3.4,3.6,SKIN,.7);B.box(2.6,8.6,0,6,1.2,1.2,DARK);});
     mesh('lo_scout',B=>{B.box(0,3,0,16,4,2.6,DARK);B.box(1,7,0,7,5,3.4,TEAM,.8);});
     mesh('lo_rocket',B=>{B.box(0,4,0,19,5,11,TEAM,.9);B.box(-2,9.5,0,9,4,8,DARK,.8);});
@@ -6663,10 +6675,13 @@ V3=(()=>{
     for(const c of byKey.values()){
       const parts=[];
       for(const name in c.lists){
-        const l=c.lists[name],arr=new Float32Array(l.length*20);
+        const l=c.lists[name],thin=!/rock|snowCap|house|block/.test(name);
+        // ترتیب درخت و بوته‌ها به‌هم می‌ریزد تا در دید دور بتوان بخشی از آن‌ها را یکنواخت رسم کرد.
+        if(thin)for(let i=l.length-1;i>0;i--){const j=(i*7919+13)%(i+1),t=l[i];l[i]=l[j];l[j]=t;}
+        const arr=new Float32Array(l.length*20);
         l.forEach((t,i)=>writeInst(arr,i*20,t[0],t[1],t[2],t[3],t[4],t[5],t[6],t[7]));
         const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);
-        parts.push({n:meshes[name].n,count:l.length,buf,vao:makeVAO(meshes[name].data,buf)});
+        parts.push({thin,n:meshes[name].n,count:l.length,buf,vao:makeVAO(meshes[name].data,buf),farName:name==='block'?'farBlock':thin&&meshes[name].n>600?'farTree':null,farVao:name==='block'?makeVAO(meshes.farBlock.data,buf):thin&&meshes[name].n>600?makeVAO(meshes.farTree.data,buf):null});
       }
       chunks.push({x0:c.x0,y0:c.y0,parts});
     }
@@ -6753,6 +6768,7 @@ V3=(()=>{
   let selT=0;
   function addUnit(u,time,x,y,h,yaw,pitch,roll,fallen,lod){
     const T=u.t,id=T.id,col=teamRGB(u.team),s=US*(u.up?1.12:1),flash=u.flash>0?.14:0;
+    if(lod===2){const k=s*Math.max(.6,T.r/9);put(meshes.far,x,h,y,yaw,k,k,k,col,flash,0,0);return;}
     if(lod){const m=meshes['lo_'+(id==='flamer'||id==='sniper'?'man':id==='soldier'?'man':id)]||meshes.lo_man;put(m,x,h,y,yaw,s,s,s,col,flash,pitch,roll);return;}
     if(u._lx===undefined){u._lx=u.x;u._ly=u.y;u._ph=0;u._mv=0;}
     if(!fallen){const d=Math.hypot(u.x-u._lx,u.y-u._ly);u._lx=u.x;u._ly=u.y;if(d<40)u._ph+=d;u._mv+=((d>.05?1:0)-u._mv)*.2;}
@@ -6790,7 +6806,7 @@ V3=(()=>{
       if(!p||p[0]<-80||p[1]<-80||p[0]>view.cw+80||p[1]>view.ch+80)continue;
       const face=Number.isFinite(u.face)?u.face:0;
       let roll=0;if(air){const d=Math.atan2(Math.sin(face-(u._pf??face)),Math.cos(face-(u._pf??face)));u._pf=face;u._bank=(u._bank||0)*.88+clamp(d*5,-.5,.5)*.12;roll=u._bank;}
-      addUnit(u,time,u.x,u.y,h,face,0,roll,false,lodOn||(lastSeen>=180&&p[2]<.45));seen.push({u,h,p});
+      addUnit(u,time,u.x,u.y,h,face,0,roll,false,p[2]<.45&&lastSeen>=600?2:lodOn||(lastSeen>=180&&p[2]<.45));seen.push({u,h,p});
     }
     lastSeen=seen.length;
     for(const f of S.fx)if(f.k==='crash'){
@@ -6883,10 +6899,10 @@ V3=(()=>{
   }
   function drawPrecip(c,now,dt){
     if(!map.snowCells)return;
-    const k=weatherArmyScale(),sig=weatherCycle+'|'+k.toFixed(2);
+    const k=weatherArmyScale(),load=S.units.length>=1500?.45:S.units.length>=900?.65:1,sig=weatherCycle+'|'+k.toFixed(2)+'|'+load;
     if(dropMap!==map||dropSig!==sig){
       dropMap=map;dropSig=sig;drops=[];
-      const ns=Math.min(320,Math.round(map.snowCells.length*.42*k)),nr=Math.min(380,Math.round(map.rainCells.length*.5*k));
+      const ns=Math.min(320,Math.round(map.snowCells.length*.42*k))*load|0,nr=Math.min(380,Math.round(map.rainCells.length*.5*k))*load|0;
       for(let i=0;i<ns;i++)drops.push(newDrop(false));
       for(let i=0;i<nr;i++)drops.push(newDrop(true));
     }
@@ -6943,7 +6959,7 @@ V3=(()=>{
     const d=view.dpr,T=time;
     {const bg=[],hp={};c.setTransform(d,0,0,d,0,0);
       for(const {u,p} of seen){
-        if(u.hp>=u.max)continue;
+        if(u.hp>=u.max||(p[2]<.4&&seen.length>=600))continue;
         const k=p[2],top=p[1]-(u.t.air?10:19)*k-4,w=Math.max(12,(u.t.r*2+4)*k),f=u.hp/u.max,x=p[0]-w/2;
         bg.push(x,top,w);(hp[hpCol(f)]||(hp[hpCol(f)]=[])).push(x,top,w*clamp(f,0,1));
       }
@@ -7022,7 +7038,8 @@ V3=(()=>{
     gl.enable(gl.DEPTH_TEST);gl.useProgram(progM);gl.uniformMatrix4fv(uVPm,false,vp);
     for(const ch of chunks){
       if(ch.x0>fp.x1+60||ch.x0+CHUNK<fp.x0-60||ch.y0>fp.y1+80||ch.y0+CHUNK<fp.y0-60)continue;
-      for(const p of ch.parts){gl.bindVertexArray(p.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,p.n,p.count);}
+      const far=view.scale<.45;
+      for(const p of ch.parts){const low=far&&p.farVao;gl.bindVertexArray(low?p.farVao:p.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,low?meshes[p.farName].n:p.n,far&&p.thin?Math.ceil(p.count*.5):p.count);}
     }
     for(const n in meshes){
       const m=meshes[n];if(!m.count)continue;
