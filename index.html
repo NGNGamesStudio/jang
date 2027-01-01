@@ -253,7 +253,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <canvas id="cv" aria-label="میدان نبرد"></canvas>
 
     <div class="hud">
-      <div class="pill"><span class="dot b"></span>تو <b id="hu0">۰</b><i class="hp"><u id="hb0"></u></i></div>
+      <div class="pill"><span class="dot b"></span>تو <b id="hu0">۰</b><i class="hp"><u id="hb0"></u></i><span id="myDomes" style="position:absolute;top:calc(100% + 5px);right:10px;display:flex;gap:6px;pointer-events:none"></span></div>
       <div class="pill" id="clock">۰۰:۰۰</div>
       <div class="pill"><span class="dot r"></span>دشمن <b id="hu1">۰</b><span class="ebars" id="ebars"></span></div>
     </div>
@@ -2586,6 +2586,7 @@ function applyHit(a,tg,dmg,kind,splash){
   }
   if(tg.hp<=0||tg.dead)return;
   tg.hp-=dmg;
+  if(tg.t&&a&&a.team!=null&&a.team!==tg.team&&a.hp>0)callHelp(tg,a);
   if(tg.hq||tg.tower){
     tg.hitT=performance.now();
     if(tg.team!==0)triggerAIDefense(tg.team);
@@ -2664,7 +2665,37 @@ const BattleComputeEngine=Object.freeze({
 });
 function rebuildUnitSpatial(){return BattleComputeEngine.rebuildSpatial();}
 function forEachUnitNear(x,y,r,callback,teamFilter=-1){return BattleComputeEngine.forEachNear(x,y,r,callback,teamFilter);}
-function stepToward(u,gx,gy,dt){return BattleComputeEngine.move(u,gx,gy,dt);}
+/* ضدگیرکردن: اگر مهرهٔ در حال حرکت تقریباً جابه‌جا نشود، مدتی از کنار می‌رود و مقصد تازه می‌گیرد */
+function stepToward(u,gx,gy,dt){
+  const now=S.time;
+  if(u._sAt==null||now-u._sSeen>.4){u._sAt=now;u._sx=u.x;u._sy=u.y;}
+  u._sSeen=now;
+  if(now-u._sAt>=1.2){
+    if(Math.hypot(u.x-u._sx,u.y-u._sy)<14&&Math.hypot(gx-u.x,gy-u.y)>30){
+      u._side=(u._side||(Math.random()<.5?1:-1))*(Math.random()<.35?-1:1);
+      u._detA=u._side*(1.1+Math.random()*.9);u._detUntil=now+.7+Math.random()*.6;u.order=null;
+    }
+    u._sAt=now;u._sx=u.x;u._sy=u.y;
+  }
+  if(now<u._detUntil){
+    const a=Math.atan2(gy-u.y,gx-u.x)+u._detA;
+    BattleComputeEngine.move(u,clamp(u.x+Math.cos(a)*90,20,map.W-20),clamp(u.y+Math.sin(a)*90,20,map.H-20),dt);
+    return false;
+  }
+  return BattleComputeEngine.move(u,gx,gy,dt);
+}
+/* کمک‌خواهی: مهرهٔ زیر حمله نزدیکانش را خبر می‌کند و آن‌ها هم نزدیکان خودشان را */
+function callHelp(v,a,hop=0){
+  if(S.time<(v.callAt||0))return;
+  v.callAt=S.time+1.5;
+  let n=0;const told=[];
+  forEachUnitNear(v.x,v.y,hop?120:180,o=>{
+    if(n>=(hop?6:12)||o===v||o.team!==v.team||o.hp<=0)return;
+    if(a.t&&a.t.air&&!(o.t.vsAir>0))return;
+    o.assist={e:a,until:S.time+5};n++;told.push(o);
+  });
+  if(!hop)for(const o of told.slice(0,4))callHelp(o,a,1);
+}
 function shoot(u,tg){return BattleComputeEngine.shoot(u,tg);}
 /* every unit: fight what it sees, otherwise keep marching to the enemy city */
 /* نقطه گشت دفاعی: نیروهای AI در حلقه‌ای با فاصله از مرکز شهر می‌چرخند. */
@@ -2706,7 +2737,7 @@ function flagHoldPoint(u){
   const f=S.flag;
   if(!f)return null;
   // هر نیرو در فاصله‌ای کوتاه از پرچم مستقر می‌شود تا همه روی یک نقطه جمع نشوند.
-  const a=Math.random()*Math.PI*2,r=68+Math.random()*96;
+  const a=Math.random()*Math.PI*2,r=136+Math.random()*192;
   return {x:clamp(f.x+Math.cos(a)*r,24,map.W-24),y:clamp(f.y+Math.sin(a)*r,24,map.H-24)};
 }
 function limitDefendPoint(u,x,y){
@@ -2779,7 +2810,7 @@ function updateUnit(u,dt){
   /* on defend, never chase an enemy that is out of reach in the enemy half */
   if(defend&&tg){
     const hh=S.hq[u.team];
-    const homeRadius=sortieActive(u.team)?map.H*SORTIE_FAR:map.H*(u.team===0?.04:.055);
+    const homeRadius=1.8*(sortieActive(u.team)?map.H*SORTIE_FAR:map.H*(u.team===0?.04:.055)); // مدار درگیری بازتر
     const unitHomeDist=Math.hypot(u.x-hh.x,u.y-hh.y);
     const enemyHomeDist=Math.hypot(tg.x-hh.x,tg.y-hh.y);
     // مدافع فقط در محدوده خانه درگیری را دنبال می‌کند؛ اگر بیرون محدوده باشد
@@ -2797,14 +2828,21 @@ function updateUnit(u,dt){
     if(tg&&distEdge(u,tg)>T.range)tg=null;
     if(!tg&&scanned)u.fightFlag=false;
   }else if(u.team===0&&!defend&&S.flag){
-    const zone=Math.max(340,map.H*.07);
+    const zone=2*Math.max(340,map.H*.07);
     const unitToFlag=Math.hypot(u.x-S.flag.x,u.y-S.flag.y);
     if(tg){
-      if(unitToFlag>zone*.8){
+      if(unitToFlag>zone*1.4){
         // در مسیر پرچم: فقط دشمنی که داخل برد است درگیر می‌شود؛ در غیر این صورت اولویت حرکت به سمت پرچم است.
         if(distEdge(u,tg)>T.range)tg=null;
-      }else if(Math.hypot(tg.x-S.flag.x,tg.y-S.flag.y)>zone)tg=null;
+      }else if(Math.hypot(tg.x-S.flag.x,tg.y-S.flag.y)>zone*1.6)tg=null;
     }
+  }
+  // رفتن به کمک هم‌تیمی‌ها، تا مداری بازتر از خانه یا پرچم
+  const help=u.assist;
+  if(!tg&&help&&help.until>S.time&&help.e.hp>0){
+    const e=help.e,c=defend?S.hq[u.team]:(u.team===0?S.flag:null);
+    const lim=!c?Infinity:defend?1.8*map.H*(sortieActive(u.team)?SORTIE_FAR:.055)+T.range:3.2*Math.max(340,map.H*.07);
+    if(distEdge(u,e)<=Math.max(450,T.range*1.5)&&(!c||Math.hypot(e.x-c.x,e.y-c.y)<=lim))tg=e;
   }
   const aiF=!defend&&u.team>0&&!S.aiFlag[u.team]?.defense?S.aiFlag[u.team]:null;
   if(aiF&&tg){
@@ -3094,7 +3132,7 @@ function aiDefense(team){
 }
 
 /* ---------- پرچم کامپیوتر: انتخاب هدف حمله ---------- */
-const AI_FLAG_EVERY=8, AI_FLAG_ZONE=330;
+const AI_FLAG_EVERY=8, AI_FLAG_ZONE=660;
 function aiTargetScore(team,e){
   const h=S.hq[team];
   let guard=0,army=0;
@@ -3361,7 +3399,9 @@ function launchNuke(clientX,clientY){
 }
 function spawnNuke(x,y,team){
   // نقطهٔ شروع بیرون از نقشه، از سمتی که راه طولانی‌تری تا هدف دارد
-  const sx=x<map.W/2?map.W+320:-320, sy=clamp(y+(Math.random()-.5)*map.H*.6,0,map.H);
+  // مبدأ تصادفی بیرون از نقشه؛ هیچ‌وقت دو بار پشت‌سرهم از یک سمت نمی‌آید
+  let side;do side=Math.random()*4|0;while(side===spawnNuke.side);spawnNuke.side=side;
+  const along=Math.random(),sx=side===0?-320:side===1?map.W+320:along*map.W,sy=side===2?-320:side===3?map.H+320:along*map.H;
   S.nukes.push({x,y,sx,sy,team,t:0,boom:false,R:nukeRadius(),hit:new Set(),seed:Math.random()*9});
 }
 /* ---------- موشک هسته‌ای کامپیوتر: هر ۲ تا ۵ دقیقه، با پول خودش ---------- */
@@ -6084,6 +6124,14 @@ function updateHUD(){
   $('#hu1').textContent=fa(b);
   $('#hb0').style.width=(S.hq[0].hp/S.hq[0].max*100)+'%';
   $('#hb0').style.background=TEAM_COL[0];
+  { // دایره‌های نئونی: تعداد پدافند هسته‌ای باقی‌ماندهٔ بازیکن
+    const box=$('#myDomes'),n=(S.domes||[]).reduce((v,m)=>v+(m.team===0&&m.hp>0?m.charges:0),0),col=TEAM_COL[0],key=n+col;
+    if(box.dataset.key!==key){
+      box.dataset.key=key;box.parentElement.style.position='relative';box.parentElement.style.overflow='visible';
+      box.setAttribute('aria-label','پدافند هسته‌ای: '+fa(n));
+      box.innerHTML=`<i style="display:block;width:10px;height:10px;border-radius:50%;background:${col};box-shadow:0 0 4px ${col},0 0 10px ${col},0 0 16px ${col}"></i>`.repeat(n);
+    }
+  }
   const playerDot=$('.dot.b');if(playerDot)playerDot.style.background=TEAM_COL[0];
   const dim=S.hq.length===2?'width':'height';
   document.querySelectorAll('#ebars .eb u').forEach((el,i)=>{const h=S.hq[i+1];if(h)el.style[dim]=Math.max(0,h.hp/h.max*100)+'%';});
@@ -6664,7 +6712,7 @@ V3=(()=>{
   const heightOf=o=>o&&o.t&&o.t.air?(AIR_H[o.t.id]||48):o&&o.hq?18:o&&o.tower?14:9;
   function addUnits(time){
     const seen=[];
-    lodOn=lastSeen>=(lodOn?360:420);
+    lodOn=lastSeen>=(lodOn?220:260); // مدل سبک زودتر فعال می‌شود تا در زاویهٔ کج لگ نگیرد
     for(const u of S.units){
       if(!Number.isFinite(u.x)||!Number.isFinite(u.y))continue;
       const air=u.t.air,h=air?airHeight(u,time):0,p=project(u.x,u.y,h);
