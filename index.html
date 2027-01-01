@@ -330,7 +330,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 const $=s=>document.querySelector(s);
 const fa=n=>Number(n).toLocaleString('fa-IR');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const CELL=40, WORLD_W=4320, MAP_X=WORLD_W/2160, COLS=WORLD_W/CELL, GEN=10/CELL; // اندازهٔ هر خانه ۴۰ (قبلاً ۲۰)؛ همهٔ ضرایب نقشه با GEN خودکار تنظیم می‌شوند
+const CELL=40, BASE_W=4320, MAP_X=BASE_W/2160, BASE_COLS=BASE_W/CELL, GEN=10/CELL; let WORLD_W=BASE_W, COLS=BASE_COLS; // اندازهٔ هر خانه ۴۰ (قبلاً ۲۰)؛ همهٔ ضرایب نقشه با GEN خودکار تنظیم می‌شوند
 const MAP_MARGIN=2560; // حاشیهٔ سیاه اطراف نقشه ۴ برابر شد
 const cameraW=()=>map.W+MAP_MARGIN*2, cameraH=()=>map.H+MAP_MARGIN*2;
 const MAP_NAMES=['دشت زمردی','دره مه‌آلود','جنگل شمالی','رودخانه پیچان','کوهستان سنگی','مرزهای سبز','دشت بارانی','جزیره‌های دور','دره آبی','جنگل کهن','فلات بلند','سرزمین بادها','دشت سرخ','دره سایه‌ها','رود خروشان','کوهستان سپید','مرز مه','جنگل باران','دشت طلایی','سرزمین دوردست','دره صخره‌ای','دشت آرام','رودخانه پنهان','کوهستان بلند','جنگل انبوه','جزیره سبز','دشت مهتاب','دره زمستانی','مرز آفتابی','سرزمین طوفان','فلات سنگی','جنگل مه‌گرفته','دشت آبی','دره سبز','رود پیچ‌درپیچ','کوهستان بادخیز','جزیره مه‌آلود','مرز شمالی','دشت پهناور','سرزمین باران','دره طلایی','جنگل سایه‌دار','فلات زمرد','دشت برفی','رودخانه سبز','کوهستان دور','جزیره آبی','سرزمین چهار فصل','دره باد','دشت ابرها'];
@@ -456,8 +456,44 @@ const LAYOUTS=[
   {id:'plains',  name:'دشت باز',      dens:.16,size:.75,rock:.4, clusters:4, water:.05,ponds:[3,6]},
   {id:'valley',  name:'درهٔ کوهستانی', dens:.22,size:.9, rock:.55,clusters:0, water:0,  ponds:[0,0]},
   {id:'ponds',   name:'هزار برکه',    dens:.35,size:.7, rock:.2, clusters:0, water:.13,ponds:[14,22]},
-  {id:'strait',  name:'تنگه',        dens:.35,size:1,  rock:.45,clusters:6, water:0,  ponds:[0,0]}
+  {id:'strait',  name:'تنگه',        dens:.35,size:1,  rock:.45,clusters:6, water:0,  ponds:[0,0]},
+{id:'spiral',name:'مارپیچ',dens:.1,size:.7,rock:.35,clusters:0,water:0,ponds:[0,2],shape:1},
+{id:'rings',name:'حلقه‌های تودرتو',dens:.1,size:.7,rock:.35,clusters:0,water:0,ponds:[0,2],shape:1},
+{id:'isles',name:'مجمع‌الجزایر',dens:.1,size:.7,rock:.35,clusters:0,water:0,ponds:[0,2],shape:1},
+{id:'craters',name:'دهانه‌های شهاب',dens:.1,size:.7,rock:.35,clusters:0,water:0,ponds:[0,2],shape:1},
+{id:'waves',name:'موج‌ها',dens:.1,size:.7,rock:.35,clusters:0,water:0,ponds:[0,2],shape:1},
+{id:'lattice',name:'شبکهٔ لوزی',dens:.1,size:.7,rock:.35,clusters:0,water:0,ponds:[0,2],shape:1},
+{id:'cells',name:'کندوی طبیعت',dens:.1,size:.7,rock:.35,clusters:0,water:0,ponds:[0,2],shape:1},
+{id:'star',name:'ستارهٔ بزرگ',dens:.1,size:.7,rock:.35,clusters:0,water:0,ponds:[0,2],shape:1},
+{id:'delta',name:'دلتای شاخه‌ای',dens:.1,size:.7,rock:.35,clusters:0,water:0,ponds:[0,2],shape:1},
+{id:'zigzag',name:'درهٔ زیگزاگ',dens:.1,size:.7,rock:.35,clusters:0,water:0,ponds:[0,2],shape:1},
+{id:'ripple',name:'برکهٔ موج‌دار',dens:.1,size:.7,rock:.35,clusters:0,water:0,ponds:[0,2],shape:1},
+{id:'chess',name:'جزیره‌های شطرنجی',dens:.1,size:.7,rock:.35,clusters:0,water:0,ponds:[0,2],shape:1}
 ];
+function drawShape(id,kind,cols,rows,ZT,rnd,dry){
+  const a=rnd(),b=rnd(),c=rnd(),flip=rnd()<.5?-1:1,H=(rows-2*ZT)/cols,TAU=Math.PI*2;
+  const pts=Array.from({length:Math.round(9*H)+5},()=>[rnd()-.5,rnd()*H,.05+rnd()*.09]);
+  const wall=rnd()<.5?2:3,other=5-wall,frac=v=>v-Math.floor(v);
+  for(let y=ZT;y<rows-ZT;y++)for(let x=1;x<cols-1;x++){
+    const i=y*cols+x;if(dry[i])continue;
+    const X=(x/cols-.5)*flip,Y=(y-ZT)/cols,dy=Y-H*(.4+b*.2),r=Math.hypot(X,dy),t=Math.atan2(dy,X);
+    let d1=9,d2=9,pr=0,k=0;
+    for(const p of pts){const d=Math.hypot(X-p[0],Y-p[1]);if(d<d1){d2=d1;d1=d;pr=p[2];}else if(d<d2)d2=d;}
+    if(id==='spiral'){if(r>.08&&frac(r*(3.5+a*2)+t/TAU*(c<.5?1:2))<.2)k=a<.5?1:wall;}
+    else if(id==='rings'){const q=r*(4+a*3);if(r>.1&&frac(q)<.22&&frac(t/TAU*3+Math.floor(q)*.37+c)>.22)k=Math.floor(q)%2?wall:1;}
+    else if(id==='isles'){if(d1>pr+.06+.025*Math.sin(t*9))k=1;else if(d1<pr*.3)k=wall;}
+    else if(id==='craters'){if(Math.abs(d1-pr)<.018)k=2;else if(d1<pr*.45&&pr>.1)k=1;}
+    else if(id==='waves'){const q=Y*(3+a*3)+Math.sin(X*(7+b*8)+c*6)*.35;if(frac(q)<.22&&frac(X*2.3+Math.floor(q)*.41)>.2)k=Math.floor(q)%3?wall:1;}
+    else if(id==='lattice'){const n=3+a*2,p=frac((X+Y)*n),q=frac((X-Y)*n);if((p<.14&&q>.4)||(q<.14&&p>.4))k=wall;else if(p>.45&&p<.65&&q>.45&&q<.65)k=1;}
+    else if(id==='cells'){if(d2-d1<.03&&frac((X*3+Y*5)*2+c)>.25)k=c<.4?1:wall;}
+    else if(id==='star'){const n=5+Math.floor(a*5),q=frac(t/TAU*n+c+(b-.5)*r*3);if(r>.13&&q<.22)k=r<.45?1:wall;else if(r<.06)k=1;}
+    else if(id==='delta'){const n=2+Math.floor(Y/H*3),q=frac((X+.5)*n+Math.sin(Y*9+a*6)*.25);if(q<.1)k=1;else if(q<.2)k=3;}
+    else if(id==='zigzag'){const z=Math.abs(frac(Y*(1.5+a))-.5)*.6-.15,d=Math.abs(X-z);if(d<.035)k=1;else if(d>.22&&d<.32)k=2;}
+    else if(id==='ripple'){const q=frac((Math.hypot(X+.3,Y-H*a)+Math.hypot(X-.3,Y-H*c))*4);if(q<.12)k=1;else if(q>.5&&q<.62)k=wall;}
+    else if(id==='chess'){const n=4+Math.floor(a*3),p=(X+.5)*n,q=Y*n+b,f=Math.hypot(frac(p)-.5,frac(q)-.5);if((Math.floor(p)+Math.floor(q))&1){if(f<.3)k=f<.15?other:wall;}else if(f<.17)k=1;}
+    if(k)kind[i]=k;
+  }
+}
 function layoutIndex(seed){return Math.floor(mulberry32(Math.imul(seed|0,0x9E3779B1)^0x5bd1e995)()*LAYOUTS.length);}
 /* عوارض بزرگ هر شکل: رود، دریا، رشته‌کوه، دره … */
 function drawLayout(L,kind,cols,rows,ZT,rnd,dry){
@@ -566,13 +602,13 @@ function genMap(seed,H,n){
     const kind=new Uint8Array(cols*rows); // 0 grass 1 water 2 rock 3 forest 4 bridge
     const set=(x,y,k)=>{ if(x<0||y<0||x>=cols||y>=rows||y<ZT||y>=rows-ZT)return; kind[y*cols+x]=k; };
     const L=LAYOUTS[layoutIndex(seed)];
-    const area=rows/COLS; // نقشه‌های بلندتر، عوارض بیشتر
+    const area=rows*cols/(BASE_COLS*BASE_COLS); // نقشه‌های بلندتر، عوارض بیشتر
     const blobs=Math.round((150+rnd()*90)*area*L.dens*MAP_X*MAP_X);
     const hubs=Array.from({length:L.clusters*3},()=>({x:rnd()*cols,y:ZT+rnd()*(rows-2*ZT),k:rnd()<L.rock?2:3}));
     for(let b=0;b<blobs;b++){
       let cx=rnd()*cols, cy=ZT+rnd()*(rows-2*ZT), k=rnd()<L.rock?2:3;
       if(hubs.length&&rnd()<.88){ // توده‌ها دور چند مرکز جمع می‌شوند تا نقشه یکنواخت نشود
-        const h=hubs[Math.floor(rnd()*hubs.length)],a=rnd()*6.28,r=rnd()*cols*.14/MAP_X;
+        const h=hubs[Math.floor(rnd()*hubs.length)],a=rnd()*6.28,r=rnd()*BASE_COLS*.14/MAP_X;
         cx=h.x+Math.cos(a)*r; cy=h.y+Math.sin(a)*r; if(rnd()<.85)k=h.k;
       }
       const rx=(1+rnd()*2.6)*2*GEN*L.size, ry=(1+rnd()*2.6)*2*GEN*L.size;
@@ -589,13 +625,14 @@ function genMap(seed,H,n){
     for(let i=0;i<kind.length;i++)if(kind[i]===1)kind[i]=0;
     // محدوده‌ی امن اطراف هر دو خانه: شعاع ۲۰٪ ابعاد نقشه کاملاً خشک می‌ماند.
     const homes=homePositions(H,n), sc=n>2?.6:1;
-    const dryHome=new Uint8Array(cols*rows), rx=cols*.15*sc/MAP_X, ry=rx;
+    const dryHome=new Uint8Array(cols*rows), rx=BASE_COLS*.15*sc/MAP_X, ry=rx;
     const homeCells=homes.map(h=>({x:h.x/CELL,y:h.y/CELL}));
     for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
       for(const h of homeCells){const dx=(x-h.x)/rx,dy=(y-h.y)/ry;if(dx*dx+dy*dy<=1){dryHome[y*cols+x]=1;break;}}
     }
     // آب در هر نقشه فقط هنگام ساخت نقشه انتخاب می‌شود و در طول نبرد دیگر تغییر نمی‌کند.
     drawLayout(L,kind,cols,rows,ZT,rnd,dryHome);
+    if(L.shape)drawShape(L.id,kind,cols,rows,ZT,rnd,dryHome);
     const waterTarget=Math.floor(cols*rows*L.water), waterCount=L.ponds[0]+Math.floor(rnd()*(L.ponds[1]-L.ponds[0]+1));
     const weights=Array.from({length:waterCount},()=>.55+rnd()*1.25);
     const weightSum=weights.reduce((a,b)=>a+b,0);
@@ -655,7 +692,7 @@ function genMap(seed,H,n){
        }
      }
     }
-    const clearR=cols*.15*sc/MAP_X;
+    const clearR=BASE_COLS*.15*sc/MAP_X;
     for(const h of homeCenters){
       const hx=Math.floor(h.x),hy=Math.floor(h.y);
       const r2=clearR*clearR;
@@ -699,8 +736,8 @@ function worldH(){
   // اگر صفحه هنوز اندازه نگرفته باشد، از اندازه تقریبی پنجره استفاده می‌شود.
   if(!stageReady(r)){w=Math.max(360,window.innerWidth-32);h=Math.max(480,window.innerHeight-300);}
   const base=540*Math.max(1,h-12)/Math.max(1,w-12)*4*MAP_X;
-  const size=cfg.mapSize==='small'?.75:cfg.mapSize==='large'?1.25:1;
-  return clamp(Math.round((base*size)/CELL)*CELL,1120*MAP_X,7000*MAP_X);
+  const size=cfg.mapSize==='small'?.75:cfg.mapSize==='large'?2.5:2; // متوسط و بزرگ دو برابر
+  return clamp(Math.round((base*size)/CELL)*CELL,1120*MAP_X,(cfg.mapSize==='small'?7000:14000)*MAP_X);
 }
 function stageReady(r){return r.width>=80&&r.height>=80;}
 
@@ -1937,7 +1974,10 @@ function spawnWildlife(){S.animals=makeWildlife();S.birds=makeBirds();}
 /* دکمه نقشه جدید فصل‌ها را به ترتیب عوض می‌کند. */
 function nextSeed(){
   let seed;
-  do{const s=Math.floor(Math.random()*22000)+250;seed=s*4+(Math.abs(cfg.seed)+1)%4;}while(layoutIndex(seed)===layoutIndex(cfg.seed));
+  let seen=[];try{seen=JSON.parse(localStorage.getItem('recentLayouts'))||[];}catch(e){seen=nextSeed.seen||[];}
+  seen.push(layoutIndex(cfg.seed));seen=seen.slice(1-LAYOUTS.length+4);
+  do{const s=Math.floor(Math.random()*5e6)+250;seed=s*4+(Math.abs(cfg.seed)+1)%4;}while(seen.includes(layoutIndex(seed)));
+  nextSeed.seen=seen;try{localStorage.setItem('recentLayouts',JSON.stringify(seen));}catch(e){}
   return seed;
 }
 /* همهٔ نقشه‌ها چهارفصل‌اند. میزان ترکیب ۵۰٪ تا ۱۰۰٪: در ۱۰۰٪ هر فصل یک‌چهارم نقشه است؛
@@ -1965,12 +2005,17 @@ function newMap(seed){
   hqCameraFocus=false;hqPreviousView=null;$('#hqAttackIndicator').setAttribute('aria-pressed','false');
   cfg.seed=seed;cfg.homeSelected=false;view.fitted=false;
   const unsized=!stageReady(stage.getBoundingClientRect());
-  map=genMap(seed,worldH(),cfg.enemies);
+  const biomeNames=applyBiomes(seed);
+  let H=worldH();
+  // متوسط و بزرگ: مربع با همان مساحت قبلی؛ کوچک بدون تغییر
+  WORLD_W=cfg.mapSize==='small'?BASE_W:Math.round(Math.sqrt(BASE_W*H)/CELL)*CELL;COLS=WORLD_W/CELL;
+  if(cfg.mapSize!=='small')H=WORLD_W;
+  map=genMap(seed,H,cfg.enemies);
   map.unsized=unsized;
   const mix=.5+Math.random()*.5,four=buildMixedSeasonGrid(seed,mix);
   map.season=four.base;map.seasonGrid=four.grid;map.mix=mix;
   resetNav();
-  $('#mapName').textContent=(map.theme==='city'?'کلان‌شهر':map.theme==='village'?'روستا و آبادی':MAP_NAMES[Math.abs(seed)%MAP_NAMES.length])+(map.layout?' · '+map.layout:'')+' · نقشه '+fa(seed%10000)+' · چهارفصل '+fa(Math.round(mix*100))+'٪';
+  $('#mapName').textContent=(map.theme==='city'?'کلان‌شهر':map.theme==='village'?'روستا و آبادی':MAP_NAMES[Math.abs(seed)%MAP_NAMES.length])+(map.layout?' · '+map.layout:'')+' · نقشه '+fa(seed%10000);$('#mapName').textContent+=' · '+biomeNames;
   const pickHelp=$('#homePickHelp');if(pickHelp)pickHelp.textContent='📍 برای انتخاب خانه اصلی خودت، یک نقطه از زمین باز نقشه را لمس کن؛\nبقیه خانه‌ها متعلق به\nکامپیوترها خواهند بود.';
   S=blankState('setup');
   spawnWildlife();
@@ -3870,11 +3915,37 @@ const TREE_WEIGHTS=[
   [11,7,10,6,9,5,6,8,4,7,6,4,7,13],
   [4,14,3,13,3,8,2,4,5,2,4,14,16,3]
 ];
+const EXTRA_BIOMES=[['بیابان طلایی','a88a55','2f8088','6f7a32','a58a3a','a9764a','e8cf8a',0,5],['شکوفهٔ گیلاس','5f8a58','3a7f9a','c76b91','f0a8c4','857b80','ffd1e2',0,0],['خاکستر آتشفشان','4a4240','b4481c','6b2f22','c25a24','3b3536','ff8a2a',0,3],['دشت بلورین','4f6b80','2a5f9c','3aa0b0','9a7ad0','7c8fc0','bff4ff',.3,1],['سرزمین اسطوخودوس','6b6488','35688a','6a4c9c','a886d0','80788a','d6b8ff',0,0],['ساوانا','94803f','3d7478','5f6e22','9c8f30','8d6c4c','d8c060',0,5],['مرداب مه','485a45','3c5a48','3d5a30','6a7a38','606558','9ab060',0,2],['مریخ سرخ','8c4a36','5a2f45','6e3a50','b0606a','7a3828','e0986a',0,5],['جنگل استوایی','2f6444','17807c','14603a','2f9a4a','5c6a5a','ff6a8a',0,1],['شفق قطبی','45627a','1f4470','23806a','6ad0a8','5a6a88','a8ffd8',.9,3],['گندم‌زار','9a8238','397290','8a7a20','d0b040','8a806a','ffe27a',0,4],['جنگل قارچی','53405c','2c6a74','a03a62','e07848','6a5a70','7affd0',0,4],['کویر نمک','9a9a92','3a98a0','6a8a7a','a0b8a0','b8aca0','ffffff',.15,5],['بیشهٔ بامبو','5a7a3a','2f6f68','4a8a28','98c040','747a68','d8f090',0,4],['دره‌ی مسی','9a6038','2a6a70','7a5a20','c08030','9a5030','f0b070',0,5],['باغ مرجانی','5a8a84','1c6f90','d0605a','f09a70','a8788a','ffd0b0',0,2]];
+const shadeHex=(h,f)=>'#'+[0,2,4].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(h.slice(i,i+2),16)*f))).toString(16).padStart(2,'0')).join('');
+const SPECIAL_WEIGHTS=[[3,2,1,1,6,3,9,2,2,14,14,1,0,2],[1,1,0,1,3,14,0,0,9,1,12,1,8,0]]; // باغ‌دار و خشک
+const BASE_BIOMES=SEASONS.map((p,i)=>({...p,fruit:['#ffd7e6','#e2483a','#f09a2a','#dfeaf0'][i],winter:i===3,w:TREE_WEIGHTS[i]}));
+const WEIGHT_SETS=[...TREE_WEIGHTS,...SPECIAL_WEIGHTS];
+function makeBiome([name,g,water,l1,l2,rock,bit,snow,w]){
+  const tri=f=>['#'+g,shadeHex(g,1.08),shadeHex(g,.91)].map(c=>shadeHex(c.slice(1),f));
+  return {name,ground:tri(1),patchA:'rgba(255,240,190,.10)',patchB:'rgba(10,20,35,.12)',water:'#'+water,ripple:'rgba(255,255,255,.15)',
+    bits:['#'+bit,shadeHex(bit,.8),shadeHex(l2,1.15),shadeHex(g,.7)],bitRate:.12,
+    leaf:[1,1.14,.86,1.28,.74,1].map((f,i)=>[shadeHex(i%2?l2:l1,f*.82),shadeHex(i%2?l2:l1,f*1.12)]),
+    ever:[1,1.15,.8].map(f=>[shadeHex(l1,f*.7),shadeHex(l1,f)]),
+    rock:[1,1.15,.85,1.05].map(f=>[shadeHex(rock,f),shadeHex(rock,f*1.28),shadeHex(rock,f*.66)]),
+    snow,snowDepth:snow>.5?14:5,fruit:'#'+bit,winter:false,w:WEIGHT_SETS[w]};
+}
+const ALL_BIOMES=[...BASE_BIOMES,...EXTRA_BIOMES.map(makeBiome)];
+/* هر نقشه ۲ تا ۴ اقلیم از بین همه، با ته‌رنگ کمی متفاوت */
+function applyBiomes(seed){
+  const rnd=mulberry32(Math.imul(seed|0,2654435761)^0x2c9f),pool=[...ALL_BIOMES],count=2+Math.floor(rnd()*3),pick=[];
+  while(pick.length<count)pick.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
+  for(let i=0;i<4;i++){
+    const p=pick[i%count],f=.92+rnd()*.16;
+    SEASONS[i]={...p,ground:p.ground.map(c=>shadeHex(c.slice(1),f)),water:'#2c7694',ripple:'rgba(255,255,255,.13)'}; // آب یکسان در همهٔ نقشه‌هاTREE_WEIGHTS[i]=p.w;
+  }
+  spriteCache.clear();
+  return pick.map(p=>p.name.replace(/ [^\u0600-\u06FF]+$/,'')).join(' و ');
+}
 function disc(c,color,list){c.fillStyle=color;for(const [x,y,r] of list){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();}}
 function poly(c,color,pts){c.fillStyle=color;c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let q=1;q<pts.length;q++)c.lineTo(pts[q][0],pts[q][1]);c.closePath();c.fill();}
 function oval(c,color,x,y,rx,ry,rot=0){c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,rot,0,Math.PI*2);c.fill();}
 function paintTree(c,kind,shade,season){
-  const P=SEASONS[season], winter=season===3;
+  const P=SEASONS[season], winter=SEASONS[season].winter;
   const set=EVERGREEN[kind]?P.ever:P.leaf, [dark,mid]=set[shade%set.length], snow='#f1f7fa';
   // سایه‌ی ظریف برای تفکیک بهتر تاج درخت از پس‌زمینه؛ فقط هنگام ساخت اسپریت محاسبه می‌شود.
   c.shadowColor='rgba(0,0,0,.38)';c.shadowBlur=1.8;c.shadowOffsetY=1;
@@ -3926,7 +3997,7 @@ function paintTree(c,kind,shade,season){
     if(winter)oval(c,snow,0,-12,8,2);
   }else if(kind===9){
     disc(c,dark,[[0,-4,9.5]]);disc(c,mid,[[-2,-6,6]]);
-    const fruit=['#ffd7e6','#e2483a','#f09a2a','#dfeaf0'][season];
+    const fruit=SEASONS[season].fruit;
     disc(c,fruit,[[-5,-3,1.5],[2,-9,1.5],[5,-2,1.5],[-1,0,1.4],[-4,-9,1.3],[3,-5,1.2]]);
   }else if(kind===10){
     disc(c,dark,[[-6,4,5],[0,1,6.5],[6,4,5]]);disc(c,mid,[[-1,-1,3.5],[-6,2,2.2],[6,2,2]]);
@@ -4233,7 +4304,7 @@ function drawSwayTrees(c,now){
     const x=t.cx, y=t.cy-SPRITE_OY*s+SPRITE_H*s*.28;
     // هاله‌ی بسیار ملایم و ثابت‌المکان؛ فقط شدت نور تغییر می‌کند.
     c.globalAlpha=.045+.055*pulse;
-    c.fillStyle=(map.season||0)===3?'#d9f3ff':'#b9f5a1';
+    c.fillStyle=SEASONS[map.season||0].winter?'#d9f3ff':'#b9f5a1';
     c.beginPath();c.ellipse(x,y,5.5*s,2.2*s,0,0,Math.PI*2);c.fill();
     // ذرات کوچک نورانی در اطراف تاج؛ حرکت ذرات جای درخت را تغییر نمی‌دهد.
     c.globalAlpha=.16+.18*pulse;
@@ -4347,7 +4418,7 @@ function drawMountainFx(c,now){
   }
   const left=(-view.ox)/view.scale-MAP_MARGIN-120,right=(view.cw-view.ox)/view.scale-MAP_MARGIN+120;
   const top=(-view.oy)/view.scale-MAP_MARGIN-120,bottom=(view.ch-view.oy)/view.scale-MAP_MARGIN+120;
-  const step=renderQuality>=2?3:renderQuality===1?2:1,winter=(map.season||0)===3;
+  const step=renderQuality>=2?3:renderQuality===1?2:1,winter=SEASONS[map.season||0].winter;
   c.save();
   for(let n=0;n<map.rockMist.length;n+=step){
     const m=map.rockMist[n];
